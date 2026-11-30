@@ -6,6 +6,7 @@ local webchooser = require("webchooser")
 local quickSwitcher = require("quick_switcher")
 local emojiPicker = require("emoji_picker")
 local snippetPicker = require("snippet_picker")
+local textExpander = require("text_expander")
 
 hs.alert.show("Config reloaded", hs.screen.mainScreen())
 
@@ -475,6 +476,8 @@ hs.hotkey.bind({ "ctrl", "cmd" }, "space", emojiPicker.show)
 
 -- opt+space = snippet picker
 hs.hotkey.bind({ "alt" }, "space", snippetPicker.show)
+
+textExpander.start()
 
 -- ins = edit clipboard in Helix
 hs.hotkey.bind({}, "help", hxClipboard)
