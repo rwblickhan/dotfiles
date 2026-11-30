@@ -7,7 +7,7 @@ function jj_prompt
         set jj_bm $jj_lines[3]
         set jj_closest_bm (jj log -r 'closest_bookmark(@)' --no-graph -T 'bookmarks ++ "\n"' 2>/dev/null | string match -rv '^\s*$')
         set jj_closest_bm (string split ' ' "$jj_closest_bm[1]")[1]
-        set jj_ws_lines (jj workspace list -T 'if(current_workspace, name) ++ "\n"' 2>/dev/null)
+        set jj_ws_lines (jj workspace list -T 'if(target.current_working_copy(), name) ++ "\n"' 2>/dev/null)
         set jj_ws
         if test (count $jj_ws_lines) -gt 1
             set jj_ws (string match -rv '^\s*$' $jj_ws_lines)[1]
