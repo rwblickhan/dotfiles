@@ -10,6 +10,7 @@ function jj_fork --description 'Create a new jj workspace and open it'
     jj workspace add "../$name" || return 1
 
     cd $workspace_path
+    rex_rename_tab $name
     if command -q mise
         if mise trust --show | string match -q '*untrusted*'
             mise trust

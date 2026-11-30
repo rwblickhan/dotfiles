@@ -29,6 +29,7 @@ function jj_join --description "Remove this jj workspace and cd back to the defa
 
     cd $default_root
     jj workspace remove $name; or return 1
+    rex_rename_tab (path basename $default_root)
 
     echo "Joined workspace '$name'; back in $default_root"
 end
