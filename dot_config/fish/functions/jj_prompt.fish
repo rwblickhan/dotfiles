@@ -7,6 +7,11 @@ function jj_prompt
         set jj_bm $jj_lines[3]
         set jj_closest_bm (jj log -r 'closest_bookmark(@)' --no-graph -T 'bookmarks ++ "\n"' 2>/dev/null | string match -rv '^\s*$')
         set jj_closest_bm (string split ' ' "$jj_closest_bm[1]")[1]
+        set jj_ws_lines (jj workspace list -T 'if(current_workspace, name) ++ "\n"' 2>/dev/null)
+        set jj_ws
+        if test (count $jj_ws_lines) -gt 1
+            set jj_ws (string match -rv '^\s*$' $jj_ws_lines)[1]
+        end
 
         # revision
         # jj green
@@ -46,6 +51,13 @@ function jj_prompt
                 echo -n $jj_closest_bm
             end
             echo -n ")"
+            set_color normal
+        end
+
+        # workspace
+        if test -n "$jj_ws"
+            set_color --bold brgreen
+            echo -n " $jj_ws@"
             set_color normal
         end
     else
