@@ -63,3 +63,7 @@ Library/Application Support/Alfred/Alfred.alfredpreferences/preferences/workflow
 .config/fish/functions/sdf.fish
 .config/fish/functions/https_json_no_verify.fish
 .config/fish/functions/ona_layout.fish
+Library/Application Support/espanso
+Library/Preferences/com.federicoterzi.espanso.plist
+Library/Caches/espanso
+Library/LaunchAgents/com.federicoterzi.espanso.plist
