@@ -79,7 +79,7 @@ if status is-interactive
     abbr -a bbic "brew bundle install --file=~/Brewfile && brew bundle cleanup --file=~/Brewfile"
     abbr -a jd "jj desc -r"
     abbr -a jjf --set-cursor "jj_fork % && workspace_layout"
-    abbr -a jjj "jj_join && collapse_layout"
+    abbr -a jjj "collapse_layout && jj_join"
 
     abbr_subcommand gh pc "pr create -w"
     abbr_subcommand gh pcd "pr create --draft"
