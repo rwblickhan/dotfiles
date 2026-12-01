@@ -1,14 +1,20 @@
 [bootstrap.mise_shell_activate]
 bashrc = true
 
+[bootstrap.repos]
+"~/src/helix" = { url = "https://github.com/helix-editor/helix.git", ref = "master" }
+
 [tools]
 bat = "latest"
 delta = "latest"
 fd = "latest"
 "github:fish-shell/fish-shell" = "latest"
 fzf = "latest"
-helix = "latest"
 jj = "latest"
 jjui = "latest"
+rust = "latest"
 sd = "latest"
 zmx = "latest"
+
+[tasks.bootstrap]
+run = "cargo install --path ~/src/helix/helix-term --locked"
