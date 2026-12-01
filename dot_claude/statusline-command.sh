@@ -74,7 +74,10 @@ if [ -n "$DIR" ] && [ -d "$DIR" ]; then
   fi
 fi
 
-[ -n "$REPO_LINE" ] && echo -e "$REPO_LINE"
+LINE1="${CYAN}${MODEL}${RESET}"
+[ -z "$MODEL" ] && LINE1=""
+[ -n "$REPO_LINE" ] && LINE1="${LINE1:+$LINE1 | }${REPO_LINE}"
+[ -n "$LINE1" ] && echo -e "$LINE1"
 
 # Line 2: Context bar, rate limits, cost
 CTX_BAR=$(make_bar "$PCT")
@@ -95,7 +98,4 @@ if [ -n "$WEEK" ]; then
   LIMITS="${LIMITS:+$LIMITS | }7d: ${WEEK_BAR} ${WEEK_INT}%"
 fi
 
-MODEL_PART=""
-[ -n "$MODEL" ] && MODEL_PART="${CYAN}${MODEL}${RESET} | "
-
-[ -n "$LIMITS" ] && echo -e "${MODEL_PART}${CTX_PART} | $LIMITS | ${YELLOW}${COST_FMT}${RESET}" || echo -e "${MODEL_PART}${CTX_PART} | ${YELLOW}${COST_FMT}${RESET}"
+[ -n "$LIMITS" ] && echo -e "${CTX_PART} | $LIMITS | ${YELLOW}${COST_FMT}${RESET}" || echo -e "${CTX_PART} | ${YELLOW}${COST_FMT}${RESET}"
