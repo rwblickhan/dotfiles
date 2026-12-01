@@ -3,7 +3,6 @@ theme = "ayu_dark"
 [editor]
 line-number = "relative"
 bufferline = "multiple"
-rainbow-brackets = true
 
 [editor.auto-save]
 after-delay.enable = true
