@@ -23,6 +23,7 @@
 {{ if ne .chezmoi.os "linux" -}}
 .config/mise/conf.d/linux.toml
 .config/helix/runtime
+.config/fish/completions/hx.fish
 {{ end -}}
 install.sh
 post-start-install.sh
