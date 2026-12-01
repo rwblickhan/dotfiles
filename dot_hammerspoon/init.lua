@@ -18,14 +18,6 @@ local function urlEncode(s)
   end):gsub(" ", "%%20")
 end
 
-local function isChromeFocused()
-  return hs.application.frontmostApplication():name() == "Google Chrome"
-end
-
-local function isDraftsFocused()
-  return hs.application.frontmostApplication():name() == "Drafts"
-end
-
 local function sendTabToDrafts()
   local script = [[
         tell application "Google Chrome"
@@ -131,18 +123,21 @@ local function collapseChromeTabs()
   )
 end
 
-local function bindConditionalHotkey(mods, key, condition, fn)
-  local hk
-  hk = hs.hotkey.bind(mods, key, function()
-    if not condition() then
-      hk:disable()
-      hs.eventtap.keyStroke(mods, key)
-      hk:enable()
-    else
-      fn()
-    end
-  end)
+local appHotkeys = {}
+
+local function bindAppHotkey(appName, mods, key, fn)
+  local hk = hs.hotkey.new(mods, key, fn)
+  appHotkeys[appName] = appHotkeys[appName] or {}
+  table.insert(appHotkeys[appName], hk)
   return hk
+end
+
+local function updateAppHotkeys(frontmostName)
+  for appName, hotkeys in pairs(appHotkeys) do
+    for _, hk in ipairs(hotkeys) do
+      if appName == frontmostName then hk:enable() else hk:disable() end
+    end
+  end
 end
 
 local function focusFacebookMessages()
@@ -494,17 +489,23 @@ spoon.LeftRightHotkey:bind(rightCmd, "delete", hxClipboard)
 -- cmd+shift+5 - all-in-one in CleanShot X
 
 -- Drafts-specific hotkeys
-bindConditionalHotkey({ "ctrl", "cmd" }, "l", isDraftsFocused, function() selectMenuItem("Drafts", "Link Mode") end)
-bindConditionalHotkey({ "ctrl", "cmd" }, "k", isDraftsFocused, function() selectMenuItem("Drafts", "Kebab Case") end)
-bindConditionalHotkey({ "ctrl", "cmd" }, "t", isDraftsFocused, function() selectMenuItem("Drafts", "Title Case") end)
-bindConditionalHotkey({ "ctrl" }, "o", isDraftsFocused, function() selectMenuItem("Drafts", "Open Link") end)
-bindConditionalHotkey({ "ctrl" }, "g", isDraftsFocused, function() selectMenuItem("Drafts", "Send to GoodLinks") end)
-bindConditionalHotkey({ "ctrl" }, "t", isDraftsFocused, function() selectMenuItem("Drafts", "Send to Things") end)
-bindConditionalHotkey({ "ctrl" }, "c", isDraftsFocused, function() selectMenuItem("Drafts", "Copy and Delete") end)
+bindAppHotkey("Drafts", { "ctrl", "cmd" }, "l", function() selectMenuItem("Drafts", "Link Mode") end)
+bindAppHotkey("Drafts", { "ctrl", "cmd" }, "k", function() selectMenuItem("Drafts", "Kebab Case") end)
+bindAppHotkey("Drafts", { "ctrl", "cmd" }, "t", function() selectMenuItem("Drafts", "Title Case") end)
+bindAppHotkey("Drafts", { "ctrl" }, "o", function() selectMenuItem("Drafts", "Open Link") end)
+bindAppHotkey("Drafts", { "ctrl" }, "g", function() selectMenuItem("Drafts", "Send to GoodLinks") end)
+bindAppHotkey("Drafts", { "ctrl" }, "t", function() selectMenuItem("Drafts", "Send to Things") end)
+bindAppHotkey("Drafts", { "ctrl" }, "c", function() selectMenuItem("Drafts", "Copy and Delete") end)
 
 -- Chrome-specific hotkeys
-bindConditionalHotkey({ "cmd" }, "d", isChromeFocused, openChromeTabInSplitView)
-bindConditionalHotkey({ "cmd", "shift" }, "d", isChromeFocused, sendTabToDrafts)
-bindConditionalHotkey({ "cmd", "shift" }, "s", isChromeFocused, saveTabToGoodLinks)
-bindConditionalHotkey({ "cmd", "shift" }, "l", isChromeFocused, copyTabAsMarkdown)
-bindConditionalHotkey({ "cmd", "shift" }, "h", isChromeFocused, collapseChromeTabs)
+bindAppHotkey("Google Chrome", { "cmd" }, "d", openChromeTabInSplitView)
+bindAppHotkey("Google Chrome", { "cmd", "shift" }, "d", sendTabToDrafts)
+bindAppHotkey("Google Chrome", { "cmd", "shift" }, "s", saveTabToGoodLinks)
+bindAppHotkey("Google Chrome", { "cmd", "shift" }, "l", copyTabAsMarkdown)
+bindAppHotkey("Google Chrome", { "cmd", "shift" }, "h", collapseChromeTabs)
+
+AppHotkeyWatcher = hs.application.watcher.new(function(_, eventType, app)
+  if eventType == hs.application.watcher.activated then updateAppHotkeys(app:name()) end
+end)
+AppHotkeyWatcher:start()
+updateAppHotkeys(hs.application.frontmostApplication():name())
