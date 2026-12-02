@@ -1,13 +1,13 @@
 function jj_prompt
     if jj root --quiet 2>/dev/null 1>/dev/null
-        set jj_data (jj log -r @ --no-graph -T 'empty ++ "\n" ++ description.first_line() ++ "\n" ++ local_bookmarks' 2>/dev/null)
+        set jj_data (jj log --ignore-working-copy -r @ --no-graph -T 'empty ++ "\n" ++ description.first_line() ++ "\n" ++ local_bookmarks' 2>/dev/null)
         set jj_lines (string split "\n" $jj_data)
         set jj_empty $jj_lines[1]
         set jj_desc $jj_lines[2]
         set jj_bm $jj_lines[3]
-        set jj_closest_bm (jj log -r 'closest_bookmark(@)' --no-graph -T 'bookmarks ++ "\n"' 2>/dev/null | string match -rv '^\s*$')
+        set jj_closest_bm (jj log --ignore-working-copy -r 'closest_bookmark(@)' --no-graph -T 'bookmarks ++ "\n"' 2>/dev/null | string match -rv '^\s*$')
         set jj_closest_bm (string split ' ' "$jj_closest_bm[1]")[1]
-        set jj_ws_lines (jj workspace list -T 'if(target.current_working_copy(), name) ++ "\n"' 2>/dev/null)
+        set jj_ws_lines (jj workspace list --ignore-working-copy -T 'if(target.current_working_copy(), name) ++ "\n"' 2>/dev/null)
         set jj_ws
         if test (count $jj_ws_lines) -gt 1
             set jj_ws (string match -rv '^\s*$' $jj_ws_lines)[1]
