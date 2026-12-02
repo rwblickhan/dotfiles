@@ -101,7 +101,7 @@ function sync_mochi --description "Sync Mochi markdown exports to an Obsidian va
             echo '---' > $dest
             echo "mochi-id: $id" >> $dest
             echo '---' >> $dest
-            perl -0777 -pe 's/([^\n])\n---/$1\n\n---/g; s/---\n([^\n])/---\n\n$1/g' $src_file >> $dest
+            perl -0777 -pe 's/([^\n])\n---/$1\n\n---/g; s/---\n([^\n])/---\n\n$1/g; s/\{\{(?:\d+::)?(.*?)\}\}/$1/gs' $src_file >> $dest
 
             set -a known_ids $id
             set copied (math $copied + 1)
