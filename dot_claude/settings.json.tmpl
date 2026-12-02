@@ -57,5 +57,9 @@
   },
   "tui": "fullscreen",
   "skipAutoPermissionPrompt": true,
+{{- if eq .chezmoi.username "rwblickhan" }}
+  "model": "claude-opus-5-5"
+{{- else }}
   "model": "claude-fable-5-2[1m]"
+{{- end }}
 }
