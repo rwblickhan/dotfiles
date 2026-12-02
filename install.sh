@@ -9,4 +9,4 @@ sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b "$HOME/.local/bin"
 curl -fsSL https://mise.run | MISE_INSTALL_PATH="$HOME/.local/bin/mise" sh
 "$HOME/.local/bin/mise" bootstrap --yes
 
-printf '\n[ -z "${BASH_EXECUTION_STRING-}" ] && exec fish\n' >> "$HOME/.bashrc"
+printf '\nif [[ $- == *i* && -t 0 && -t 1 ]]; then exec fish; fi\n' >> "$HOME/.bashrc"
