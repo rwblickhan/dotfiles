@@ -123,7 +123,7 @@ fi
 """,
   "merge",
 ]
-# Open a PR from an unpushed change
+# Open a PR from a change, reusing a bookmark already pointing at it
 pr = [
   "util",
   "exec",
@@ -133,9 +133,24 @@ pr = [
   """
 set -e
 rev="${1:-@}"
-name=$(jj branch "$rev")
+if [ -n "$(jj log -r "($rev) & ::trunk()" --no-graph --no-pager -T 'commit_id ++ "\\n"')" ]; then
+  echo "Change $rev is already in trunk(); nothing to open a PR for." >&2
+  exit 1
+fi
+name=$(jj log -r "$rev" --no-graph --no-pager -T 'local_bookmarks.map(|b| b.name()).join("\\n") ++ "\\n"' | head -n 1)
+if [ -n "$name" ]; then
+  echo "Using existing bookmark $name" >&2
+  jj bookmark track "$name" --remote=origin >/dev/null 2>&1 || true
+else
+  name=$(jj branch "$rev")
+fi
 jj hooks "$name"
 jj git push -b "$name"
+existing=$(gh pr list --head "$name" --state open --json url --jq '.[0].url // empty')
+if [ -n "$existing" ]; then
+  echo "PR already open for $name: $existing"
+  exit 0
+fi
 parent=$(jj log -r "heads((trunk()..\\"$name\\"-) & bookmarks())" --limit 1 --no-graph --no-pager -T 'local_bookmarks.map(|b| b.name()).join("\\n") ++ "\\n"' | head -n 1)
 if [ -n "$parent" ]; then
   gh pr create --head "$name" --base "$parent"
