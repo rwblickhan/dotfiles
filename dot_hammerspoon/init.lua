@@ -270,7 +270,7 @@ end
 ServerModeWakeWatcher = hs.caffeinate.watcher.new(function(event)
   if event == hs.caffeinate.watcher.screensDidWake and hs.caffeinate.get("systemIdle") then
     hs.caffeinate.set("systemIdle", false)
-    hs.alert.show("Server mode off")
+    hs.alert.show("Server mode off", 6)
   end
 end)
 ServerModeWakeWatcher:start()
