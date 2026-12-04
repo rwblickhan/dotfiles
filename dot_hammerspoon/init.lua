@@ -256,24 +256,24 @@ local function emptyTrash()
   end, { "-e", 'tell application "Finder" to empty trash' }):start()
 end
 
-local function toggleCaffeination()
+local function toggleServerMode()
   if hs.caffeinate.toggle("systemIdle") then
-    hs.alert.show("Caffeinated")
+    hs.alert.show("Server mode on")
     hs.timer.doAfter(1, function()
       hs.task.new("/usr/bin/pmset", nil, { "displaysleepnow" }):start()
     end)
   else
-    hs.alert.show("Decaffeinated")
+    hs.alert.show("Server mode off")
   end
 end
 
-CaffeinationWakeWatcher = hs.caffeinate.watcher.new(function(event)
+ServerModeWakeWatcher = hs.caffeinate.watcher.new(function(event)
   if event == hs.caffeinate.watcher.screensDidWake and hs.caffeinate.get("systemIdle") then
     hs.caffeinate.set("systemIdle", false)
-    hs.alert.show("Decaffeinated")
+    hs.alert.show("Server mode off")
   end
 end)
-CaffeinationWakeWatcher:start()
+ServerModeWakeWatcher:start()
 
 -- Frecency: count decayed by a 7-day half-life, so an entry used often but
 -- not recently still sinks below one used less often but just now.
@@ -442,8 +442,8 @@ spoon.LeftRightHotkey:bind(rightOpt, "e", emptyTrash)
 -- right-opt+r = reload hammerspoon
 spoon.LeftRightHotkey:bind(rightOpt, "r", hs.reload)
 
--- right-opt+s = toggle caffeination; enabling it also turns off the display
-spoon.LeftRightHotkey:bind(rightOpt, "s", toggleCaffeination)
+-- right-opt+s = toggle server mode; turning it on also turns off the display
+spoon.LeftRightHotkey:bind(rightOpt, "s", toggleServerMode)
 
 -- App show/hide hotkeys
 
