@@ -6,7 +6,6 @@
   excludesfile = ~/.gitignore_global
 [delta]
   hyperlinks = true
-  hyperlinks-file-link-format = "vscode://file/{path}:{line}"
 [init]
   defaultBranch = main
 [interactive]
@@ -26,10 +25,7 @@
 [pager]
   difftool = true
 [merge]
-  tool = vscode
   conflictStyle = zdiff3
-[mergetool "vscode"]
-  cmd = code --wait --merge $REMOTE $LOCAL $BASE $MERGED
 [mergetool]
   keepBackup = false
 {{ if eq .chezmoi.username "russellblickhan" -}}

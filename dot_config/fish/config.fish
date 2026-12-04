@@ -62,7 +62,6 @@ if status is-interactive
     source ~/.config/fish/abbr.fish
 
     abbr -a ash "autossh -M 0 -q"
-    abbr -a c code
     abbr -a ch chezmoi
     abbr -a g git
     abbr -a h hx

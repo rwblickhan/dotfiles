@@ -473,8 +473,6 @@ spoon.LeftRightHotkey:bind(rightCmd, "r", function() showOrHide("com.superlogica
 spoon.LeftRightHotkey:bind(rightCmd, "s", function() showOrHide("Slack") end)
 -- t = todo list
 spoon.LeftRightHotkey:bind(rightCmd, "t", function() showOrHide("com.culturedcode.ThingsMac") end)
--- v = vs code
-spoon.LeftRightHotkey:bind(rightCmd, "v", function() showOrHide("Visual Studio Code") end)
 -- w = walkman (music)
 spoon.LeftRightHotkey:bind(rightCmd, "w", function() showOrHide("Music") end)
 -- z = zoom

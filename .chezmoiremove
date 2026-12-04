@@ -68,3 +68,5 @@ Library/Preferences/com.federicoterzi.espanso.plist
 Library/Caches/espanso
 Library/LaunchAgents/com.federicoterzi.espanso.plist
 .config/jjui/config.toml
+Library/Application Support/Code/User/settings.json
+Library/Application Support/Code/User/keybindings.json
