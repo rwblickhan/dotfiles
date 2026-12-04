@@ -89,4 +89,11 @@ yt-dlp = "latest"
 {{- end }}
 
 [tasks.bootstrap]
-run = "cargo install --path ~/src/helix/helix-term --locked"
+run = """
+head=$(git -C ~/src/helix rev-parse --short=8 HEAD)
+if command -v hx >/dev/null && hx --version | grep -q "($head)"; then
+  echo "helix already at $head"
+else
+  cargo install --path ~/src/helix/helix-term --locked
+fi
+"""
