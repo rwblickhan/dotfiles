@@ -1,14 +1,10 @@
 -- Text expander, replacing espanso: typing a trigger anywhere deletes it and
 -- types the replacement in its place. Backspace straight after an expansion
--- undoes it, restoring the trigger.
+-- undoes it, restoring the trigger. Triggers come from Index's snippets.
+
+local index = require("index")
 
 local M = {}
-
-local expansions = {
-  [":date"] = function() return os.date("%Y-%m-%d") end,
-  ["rwbg"] = "rwblickhan@gmail.com",
-  ["rbv"] = "russell.blickhan@vanta.com",
-}
 
 local types = hs.eventtap.event.types
 local resetKeys = {
@@ -27,8 +23,23 @@ local resetKeys = {
   forwarddelete = true,
 }
 
+local loadedSnippets
+local expansions = {}
 local maxLen = 0
-for trigger in pairs(expansions) do maxLen = math.max(maxLen, #trigger) end
+
+local function refreshExpansions()
+  local _, _, snippets = index.loadSettings()
+  if snippets == loadedSnippets then return end
+  loadedSnippets = snippets
+  expansions = {}
+  maxLen = 0
+  for _, snippet in ipairs(snippets) do
+    if snippet.trigger and snippet.trigger ~= "" then
+      expansions[snippet.trigger] = snippet.text
+      maxLen = math.max(maxLen, #snippet.trigger)
+    end
+  end
+end
 
 local buffer = ""
 local injecting = false
@@ -46,8 +57,7 @@ local function inject(deleteCount, text, undo)
 end
 
 local function expand(trigger)
-  local replacement = expansions[trigger]
-  if type(replacement) == "function" then replacement = replacement() end
+  local replacement = index.expandPlaceholders(expansions[trigger])
   inject(utf8.len(trigger), replacement, { trigger = trigger, length = utf8.len(replacement) })
 end
 
@@ -78,13 +88,15 @@ local function handle(event)
     buffer = ""
     return false
   end
+  refreshExpansions()
   buffer = (buffer .. (event:getCharacters() or "")):sub(-maxLen)
+  local match
   for trigger in pairs(expansions) do
-    if buffer:sub(-#trigger) == trigger then
-      buffer = ""
-      hs.timer.doAfter(0, function() expand(trigger) end)
-      break
-    end
+    if buffer:sub(-#trigger) == trigger and (not match or #trigger > #match) then match = trigger end
+  end
+  if match then
+    buffer = ""
+    hs.timer.doAfter(0, function() expand(match) end)
   end
   return false
 end
