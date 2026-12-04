@@ -71,3 +71,6 @@ Library/LaunchAgents/com.federicoterzi.espanso.plist
 Library/Application Support/Code/User/settings.json
 Library/Application Support/Code/User/keybindings.json
 Brewfile
+.config/fish/completions/zmx.fish
+.local/state/zmx
+.config/fish/functions/ona_add_ssh_host.fish

@@ -78,7 +78,6 @@ if status is-interactive
     abbr -a o open
     abbr -a p pnpm
     abbr -a r 'mise run'
-    abbr -a z zmx
 
     abbr -a bbic "mise bootstrap --update && mise bootstrap packages prune --manager brew && mise bootstrap packages prune --manager brew-cask && mise prune"
     abbr -a cl collapse_layout

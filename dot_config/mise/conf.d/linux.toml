@@ -16,7 +16,6 @@ jj = "latest"
 jjui = "latest"
 rust = "latest"
 sd = "latest"
-zmx = "latest"
 
 [tasks.bootstrap]
 run = "cargo install --path ~/src/helix/helix-term --locked"
