@@ -1,5 +1,7 @@
 [bootstrap.mise_shell_activate]
 bashrc = true
+fish = "auto"
+zsh = true
 
 [bootstrap.repos]
 "~/src/helix" = { url = "https://github.com/helix-editor/helix.git", ref = "master" }

@@ -22,8 +22,9 @@
 {{ end -}}
 {{ if ne .chezmoi.os "linux" -}}
 .config/mise/conf.d/linux.toml
-.config/helix/runtime
-.config/fish/completions/hx.fish
+{{ end -}}
+{{ if ne .chezmoi.os "darwin" -}}
+.config/mise/conf.d/macos.toml
 {{ end -}}
 install.sh
 post-start-install.sh

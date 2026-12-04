@@ -15,6 +15,14 @@ set -gx MANPATH $MANPATH ~/man
 set -gx PNPM_HOME /Users/rwblickhan/Library/pnpm
 set -gx PATH "$PNPM_HOME" $PATH
 
+# >>> mise:activate >>> managed by mise — do not edit between markers
+if status is-interactive
+    mise activate fish | source
+else
+    mise activate fish --shims | source
+end
+# <<< mise:activate <<<
+
 # fzf variables
 # Bind Ctrl-T to toggle-all
 set -gx FZF_DEFAULT_OPTS '--bind ctrl-t:toggle-all'
@@ -50,9 +58,6 @@ if status is-interactive
     if command -sq zoxide
         zoxide init fish --cmd cd | source
     end
-    if command -sq mise
-        mise activate fish | source
-    end
     if command -sq fzf
         fzf --fish | source
     end
@@ -75,7 +80,7 @@ if status is-interactive
     abbr -a r 'mise run'
     abbr -a z zmx
 
-    abbr -a bbic "brew bundle install --file=~/Brewfile && brew bundle cleanup --file=~/Brewfile"
+    abbr -a bbic "mise bootstrap --update && mise bootstrap packages prune --manager brew && mise bootstrap packages prune --manager brew-cask && mise prune"
     abbr -a cl collapse_layout
     abbr -a jd "jj desc -r"
     abbr -a jjf --set-cursor "jj_fork % && workspace_layout"

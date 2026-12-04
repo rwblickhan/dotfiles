@@ -1,0 +1,93 @@
+[bootstrap.mise_shell_activate]
+fish = "auto"
+zsh = true
+
+[bootstrap.repos]
+"~/src/helix" = { url = "https://github.com/helix-editor/helix.git", ref = "master" }
+
+[bootstrap.packages]
+"brew:autossh" = "latest"
+"brew:1612elphi/delphitools/delphitools-cli" = "latest"
+"brew:fish" = "latest"
+"brew:git" = "latest"
+"brew:rwblickhan/tap/ledger-language-server" = "latest"
+"brew:less" = "latest"
+{{- if eq .chezmoi.username "russellblickhan" }}
+"brew:gitpod-io/tap/ona" = "latest"
+{{- end }}
+{{- if eq .chezmoi.username "rwblickhan" }}
+"brew:whisper.cpp" = "latest"
+{{- end }}
+"brew-cask:1password-cli" = "latest"
+"brew-cask:bloom" = "latest"
+"brew-cask:font-atkinson-hyperlegible" = "latest"
+"brew-cask:betterdisplay" = "latest"
+"brew-cask:ghostty" = "latest"
+"brew-cask:darrylmorley/whatcable/whatcable" = "latest"
+"brew-cask:hammerspoon" = "latest"
+"brew-cask:karabiner-elements" = "latest"
+"brew-cask:mac-mouse-fix" = "latest"
+"brew-cask:xcodes-app" = "latest"
+{{- if eq .chezmoi.username "rwblickhan" }}
+"brew-cask:calibre" = "latest"
+"brew-cask:jellyfin" = "latest"
+{{- end }}
+
+[tools]
+{{- if eq .chezmoi.username "russellblickhan" }}
+aws-vault = "latest"
+{{- end }}
+bat = "latest"
+bat-extras = "latest"
+bun = "latest"
+cargo-binstall = "latest"
+chezmoi = "latest"
+delta = "latest"
+difftastic = "latest"
+dprint = "latest"
+dust = "latest"
+eza = "latest"
+"github:mattn/efm-langserver" = "latest"
+fd = "latest"
+"npm:fish-lsp" = "latest"
+fzf = "latest"
+gh = "latest"
+hk = "latest"
+hledger = "latest"
+jj = "latest"
+jjui = "latest"
+jq = "latest"
+just = "latest"
+lua-language-server = "latest"
+"pipx:litecli" = "latest"
+"npm:markdownlint-cli" = "latest"
+marksman = "latest"
+mole = "latest"
+node = "latest"
+oxfmt = "latest"
+oxlint = "latest"
+pipx = "latest"
+prek = "latest"
+ripgrep = "latest"
+rust = "latest"
+sd = "latest"
+shellcheck = "latest"
+tinymist = "latest"
+"npm:typescript" = "latest"
+"npm:typescript-language-server" = "latest"
+typst = "latest"
+usage = "latest"
+watchexec = "latest"
+xh = "latest"
+zmx = "latest"
+zoxide = "latest"
+{{- if eq .chezmoi.username "rwblickhan" }}
+deno = "latest"
+ffmpeg = "latest"
+pandoc = "latest"
+restic = "latest"
+yt-dlp = "latest"
+{{- end }}
+
+[tasks.bootstrap]
+run = "cargo install --path ~/src/helix/helix-term --locked"

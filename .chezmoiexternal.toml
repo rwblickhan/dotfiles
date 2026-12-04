@@ -11,3 +11,13 @@ url = "https://github.com/junegunn/fzf-git.sh/archive/refs/heads/main.tar.gz"
 exact = true
 stripComponents = 1
 refreshPeriod = "24h"
+
+{{ $miseOS := .chezmoi.os | replace "darwin" "macos" -}}
+{{ $miseArch := .chezmoi.arch | replace "amd64" "x64" -}}
+{{ $miseVersion := (gitHubLatestRelease "jdx/mise").TagName -}}
+[".local/bin/mise"]
+type = "archive-file"
+url = "https://github.com/jdx/mise/releases/download/{{ $miseVersion }}/mise-{{ $miseVersion }}-{{ $miseOS }}-{{ $miseArch }}.tar.gz"
+path = "mise/bin/mise"
+executable = true
+refreshPeriod = "168h"

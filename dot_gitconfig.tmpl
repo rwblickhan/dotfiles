@@ -31,8 +31,8 @@
 {{ if eq .chezmoi.username "russellblickhan" -}}
 [credential "https://github.com"]
   helper =
-  helper = !/opt/homebrew/bin/gh auth git-credential
+  helper = !~/.local/share/mise/shims/gh auth git-credential
 [credential "https://gist.github.com"]
   helper =
-  helper = !/opt/homebrew/bin/gh auth git-credential
+  helper = !~/.local/share/mise/shims/gh auth git-credential
 {{ end -}}
