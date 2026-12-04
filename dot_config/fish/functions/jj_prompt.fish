@@ -1,6 +1,6 @@
 function jj_prompt
     if jj root --quiet 2>/dev/null 1>/dev/null
-        set jj_data (jj log --ignore-working-copy -r @ --no-graph -T 'empty ++ "\n" ++ description.first_line() ++ "\n" ++ local_bookmarks' 2>/dev/null)
+        set jj_data (jj log -r @ --no-graph -T 'empty ++ "\n" ++ description.first_line() ++ "\n" ++ local_bookmarks' 2>/dev/null)
         set jj_lines (string split "\n" $jj_data)
         set jj_empty $jj_lines[1]
         set jj_desc $jj_lines[2]
