@@ -1,4 +1,4 @@
-function ghostty_workspace_layout --description "Open Ghostty with claude code workspace layout"
+function ghostty_workspace_layout --description "Open Ghostty with coding agent workspace layout"
     printf 'tell application "Ghostty"
         activate
 
@@ -10,6 +10,6 @@ function ghostty_workspace_layout --description "Open Ghostty with claude code w
         input text "jjui\n " to paneTopLeft
 
         focus paneRight
-        input text "claude --permission-mode auto\n " to paneRight
+        input text "{{ if eq .chezmoi.username "rwblickhan" }}pi{{ else }}claude --permission-mode auto{{ end }}\n " to paneRight
     end tell' | osascript
 end
