@@ -83,6 +83,7 @@ if status is-interactive
     abbr -a jd "jj desc -r"
     abbr -a jjf --set-cursor "jj_fork % && workspace_layout"
     abbr -a jjj "collapse_layout && jj_join"
+    abbr -a jjw jj_watch
     abbr -a wl workspace_layout
 
     abbr_subcommand gh pc "pr create -w"
