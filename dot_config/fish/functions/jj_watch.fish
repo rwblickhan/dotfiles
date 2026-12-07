@@ -8,12 +8,14 @@ function jj_watch --description "Auto-refreshing jj log that never snapshots the
     clear
     while true
         set -l lines (jj log --ignore-working-copy --color=always $argv 2>&1)
-        set -l max (math $LINES - 1)
+        set -l rows (string split ' ' -- (stty size </dev/tty 2>/dev/null))[1]
+        test -n "$rows"; or set rows $LINES
+        set -l max (math $rows - 1)
         test (count $lines) -gt $max; and set lines $lines[1..$max]
 
-        printf '\e[H'
+        printf '\e[?7l\e[H'
         printf '%s\e[K\n' $lines
-        printf '\e[J'
+        printf '\e[J\e[?7h'
 
         sleep $interval
         or break

@@ -18,12 +18,16 @@ function github_watch --description "Auto-refreshing list of my PRs in the curre
     clear
     while true
         set -l lines (__github_watch_render $repo color 2>&1)
+        set -l rows (string split ' ' -- (stty size </dev/tty 2>/dev/null))[1]
+        test -n "$rows"; or set rows $LINES
+        set -l max (math $rows - 3)
+        test (count $lines) -gt $max; and set lines $lines[1..$max]
 
-        printf '\e[H'
+        printf '\e[?7l\e[H'
         printf '%s\e[K\n' $lines
         printf '\e[K\n'
         printf '%sUpdated %s · every %ss · Ctrl-C to stop%s\e[K\n' (set_color brblack) (date +%H:%M:%S) $interval (set_color normal)
-        printf '\e[J'
+        printf '\e[J\e[?7h'
 
         sleep $interval
         or break
