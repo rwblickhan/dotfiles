@@ -76,3 +76,4 @@ Brewfile
 .config/fish/functions/ona_add_ssh_host.fish
 .config/mise/conf.d/darwin.toml
 .config/fish/functions/github_prs.fish
+.config/fish/functions/ghostty_workspace_layout.fish
