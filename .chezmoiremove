@@ -75,3 +75,4 @@ Brewfile
 .local/state/zmx
 .config/fish/functions/ona_add_ssh_host.fish
 .config/mise/conf.d/darwin.toml
+.config/fish/functions/github_prs.fish

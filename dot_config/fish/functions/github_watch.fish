@@ -1,5 +1,5 @@
-function github_prs --description "Show my PRs in the current repo with draft, review, CI, and merge queue status"
-    argparse 'R/repo=' 'w/watch=?' -- $argv
+function github_watch --description "Auto-refreshing list of my PRs in the current repo with draft, review, CI, and merge queue status"
+    argparse 'R/repo=' 'n/interval=' -- $argv
     or return
 
     set -l repo_args
@@ -7,31 +7,30 @@ function github_prs --description "Show my PRs in the current repo with draft, r
     set -l repo (gh repo view $repo_args --json nameWithOwner --jq .nameWithOwner)
     or return
 
-    if not set -q _flag_watch
-        set -l color plain
-        isatty stdout; and set color color
-        __github_prs_render $repo $color
+    if not isatty stdout
+        __github_watch_render $repo plain
         return
     end
 
     set -l interval 120
-    test -n "$_flag_watch"; and set interval $_flag_watch
-    if not string match -qr '^[1-9]\d*$' -- $interval
-        echo "github_prs: --watch interval must be a positive number of seconds" >&2
-        return 1
-    end
+    set -q _flag_interval; and set interval $_flag_interval
 
+    clear
     while true
-        set -l output (__github_prs_render $repo color 2>&1)
-        clear
-        printf '%s\n' $output
-        echo
-        printf '%sUpdated %s · every %ss · Ctrl-C to stop%s\n' (set_color brblack) (date +%H:%M:%S) $interval (set_color normal)
+        set -l lines (__github_watch_render $repo color 2>&1)
+
+        printf '\e[H'
+        printf '%s\e[K\n' $lines
+        printf '\e[K\n'
+        printf '%sUpdated %s · every %ss · Ctrl-C to stop%s\e[K\n' (set_color brblack) (date +%H:%M:%S) $interval (set_color normal)
+        printf '\e[J'
+
         sleep $interval
+        or break
     end
 end
 
-function __github_prs_render --argument-names repo color
+function __github_watch_render --argument-names repo color
     set -l queue (gh api graphql -f q="repo:$repo is:pr is:open author:@me" -f query='query($q: String!) {
         search(query: $q, type: ISSUE, first: 100) { nodes { ... on PullRequest { number mergeQueueEntry { position } } } }
     }' --jq '.data.search.nodes[] | "#\(.number)\t\(.mergeQueueEntry.position // "")"')
@@ -77,15 +76,15 @@ function __github_prs_render --argument-names repo color
         set -l f (string match -r '^(\S+)(\s+)(\S+)(\s+)(\S+)(\s+)(\S+)(\s+)(\S+)(.*)$' -- $row)
         printf '%s' \
             (set_color cyan) $f[2] (set_color normal) $f[3] \
-            (__github_prs_color $f[4]) $f[5] \
-            (__github_prs_color $f[6]) $f[7] \
-            (__github_prs_color $f[8]) $f[9] \
-            (__github_prs_color $f[10]) $f[11]
+            (__github_watch_color $f[4]) $f[5] \
+            (__github_watch_color $f[6]) $f[7] \
+            (__github_watch_color $f[8]) $f[9] \
+            (__github_watch_color $f[10]) $f[11]
         echo
     end
 end
 
-function __github_prs_color
+function __github_watch_color
     switch $argv[1]
         case PASSING APPROVED READY
             set_color green
