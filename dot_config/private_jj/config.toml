@@ -137,6 +137,8 @@ if [ -n "$(jj log -r "($rev) & ::trunk()" --no-graph --no-pager -T 'commit_id ++
   echo "Change $rev is already in trunk(); nothing to open a PR for." >&2
   exit 1
 fi
+# Same as `jj push`'s bare `jj fix`, which defaults to reachable(@, mutable()), but for $rev
+jj fix -s "reachable($rev, mutable())"
 name=$(jj log -r "$rev" --no-graph --no-pager -T 'local_bookmarks.map(|b| b.name()).join("\\n") ++ "\\n"' | head -n 1)
 if [ -n "$name" ]; then
   echo "Using existing bookmark $name" >&2
@@ -170,8 +172,11 @@ stack = [
   """
 set -e
 rev="${1:-@}"
+# Same as `jj push`/`jj pr`: fix, then run pre-push hooks, before anything is pushed
+jj fix -s "reachable($rev, mutable())"
 orig=$(jj log -r @ --no-graph --no-pager -T change_id)
 name=$(jj branch "$rev")
+jj hooks "$name"
 parent=$(jj log -r "heads((trunk()..\\"$name\\"-) & bookmarks())" --limit 1 --no-graph --no-pager -T 'local_bookmarks.map(|b| b.name()).join("\\n") ++ "\\n"' | head -n 1)
 git checkout -f main
 if [ -z "$parent" ]; then
