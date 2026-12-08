@@ -17,7 +17,7 @@
 .config/fish/functions/buttondown_newsletter_draft.fish
 .config/fish/functions/obsidian_base_to_things.fish
 .config/fish/functions/obsidian_random_notes.fish
-.config/fish/functions/r2b_endpoint.fish
+.config/fish/functions/b2b_repository.fish
 .chezmoiscripts/configure-hotkey-app-defaults.fish
 {{ end -}}
 {{ if ne .chezmoi.os "linux" -}}
