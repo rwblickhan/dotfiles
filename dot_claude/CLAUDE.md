@@ -1,1 +1,1 @@
-@AGENTS.md
+@~/.pi/agent/AGENTS.md
