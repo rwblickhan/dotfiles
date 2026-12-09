@@ -57,6 +57,8 @@ draft_commit_description = '''
 'stack()' = 'stack(@)'
 'stack(x)' = 'stack(x, 2)'
 'stack(x, n)' = 'ancestors(reachable(x, mutable()), n)'
+'stack_tips()' = '@ | heads(mutable())'
+'stacks()' = 'trunk() | roots(trunk()..@):: | stack_tips() | roots(trunk()..stack_tips())-'
 
 [revsets]
 bookmark-advance-to = 'closest_pushable(@)'
