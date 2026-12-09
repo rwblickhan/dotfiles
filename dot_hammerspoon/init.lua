@@ -125,11 +125,18 @@ end
 
 local appHotkeys = {}
 
-local function bindAppHotkey(appName, mods, key, fn)
-  local hk = hs.hotkey.new(mods, key, fn)
+local function addAppHotkey(appName, hk)
   appHotkeys[appName] = appHotkeys[appName] or {}
   table.insert(appHotkeys[appName], hk)
   return hk
+end
+
+local function bindAppHotkey(appName, mods, key, fn)
+  return addAppHotkey(appName, hs.hotkey.new(mods, key, fn))
+end
+
+local function bindLeftRightAppHotkey(appName, mods, key, fn)
+  return addAppHotkey(appName, spoon.LeftRightHotkey:new(mods, key, fn))
 end
 
 local function updateAppHotkeys(frontmostName)
@@ -527,7 +534,7 @@ bindAppHotkey("Drafts", { "ctrl" }, "t", function() selectMenuItem("Drafts", "Se
 bindAppHotkey("Drafts", { "ctrl" }, "c", function() selectMenuItem("Drafts", "Copy and Delete") end)
 
 -- Chrome-specific hotkeys
-bindAppHotkey("Google Chrome", { "cmd" }, "d", openChromeTabInSplitView)
+bindLeftRightAppHotkey("Google Chrome", { "lCmd" }, "d", openChromeTabInSplitView)
 bindAppHotkey("Google Chrome", { "cmd", "shift" }, "d", sendTabToDrafts)
 bindAppHotkey("Google Chrome", { "cmd", "shift" }, "s", saveTabToGoodLinks)
 bindAppHotkey("Google Chrome", { "cmd", "shift" }, "l", copyTabAsMarkdown)
