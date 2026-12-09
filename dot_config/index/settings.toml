@@ -54,6 +54,14 @@ title = "House Hunting Notes"
 url_template = "https://docs.google.com/document/d/1TmKgDiAWcVUfeoIc3YsxMB7oYSaqBmaSs_-exNHpzz8/edit?usp=sharing"
 
 [[links]]
+title = "Park Terrace"
+url_template = "https://groups.google.com/g/park-terrace"
+
+[[links]]
+title = "Park Terrace Mission Bay Owners"
+url_template = "https://groups.google.com/g/park-terrace-mission-bay-owners"
+
+[[links]]
 title = "Pirate Ship"
 url_template = "https://ship.pirateship.com/ship"
 
