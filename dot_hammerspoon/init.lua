@@ -256,24 +256,33 @@ local function emptyTrash()
   end, { "-e", 'tell application "Finder" to empty trash' }):start()
 end
 
+-- Server mode exits on the first keyboard/mouse/trackpad input, so stray display
+-- wakes (incoming calls, notifications, Bluetooth) don't turn it off. The exiting
+-- event is swallowed so it can't also trigger a hotkey (e.g. re-toggling server
+-- mode) or a stray click.
+local t = hs.eventtap.event.types
+ServerModeKeyTap = hs.eventtap.new({
+  t.keyDown, t.mouseMoved, t.scrollWheel,
+  t.leftMouseDown, t.rightMouseDown, t.otherMouseDown,
+}, function()
+  ServerModeKeyTap:stop()
+  hs.caffeinate.set("systemIdle", false)
+  hs.alert.show("Server mode off", 6)
+  return true
+end)
+
 local function toggleServerMode()
   if hs.caffeinate.toggle("systemIdle") then
     hs.alert.show("Server mode on")
     hs.timer.doAfter(1, function()
       hs.task.new("/usr/bin/pmset", nil, { "displaysleepnow" }):start()
+      ServerModeKeyTap:start()
     end)
   else
+    ServerModeKeyTap:stop()
     hs.alert.show("Server mode off")
   end
 end
-
-ServerModeWakeWatcher = hs.caffeinate.watcher.new(function(event)
-  if event == hs.caffeinate.watcher.screensDidWake and hs.caffeinate.get("systemIdle") then
-    hs.caffeinate.set("systemIdle", false)
-    hs.alert.show("Server mode off", 6)
-  end
-end)
-ServerModeWakeWatcher:start()
 
 -- Frecency: count decayed by a 7-day half-life, so an entry used often but
 -- not recently still sinks below one used less often but just now.
