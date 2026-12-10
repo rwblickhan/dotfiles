@@ -1,6 +1,8 @@
--- Edits the clipboard in a Helix editor (CodeMirror with
--- codemirror-helix-keybindings) rendered in an hs.webview. :w copies the buffer
--- back to the clipboard, :q closes the editor, and :wq or :x does both.
+-- Edits the selected text, or the clipboard when nothing is selected, in a
+-- Helix editor (CodeMirror with codemirror-helix-keybindings) rendered in an
+-- hs.webview. :w copies the buffer to the clipboard, :q closes the editor, and
+-- :wq or :x does both. Closing after a write also pastes the buffer into the
+-- app the editor was opened from.
 --
 -- The editor's JavaScript is built by build-hx-editor into hx_editor.js.
 
@@ -11,6 +13,9 @@ local height = 620
 local margin = 24
 local cornerRadius = 14
 local name = "hxClipboard"
+local timeout = 0.5
+local pollInterval = 0.02
+local pasteDelay = 0.1
 local bundlePath = hs.configdir .. "/hx_editor.js"
 
 local html = [[
@@ -64,6 +69,9 @@ local visible = false
 local pendingText
 local previousApp
 local previousWindow
+local opening = false
+local written
+local timer
 
 local function eval(fn, ...)
   local args = {}
@@ -84,6 +92,10 @@ local function close()
   visible = false
   webview:hide()
   restoreFocus()
+  if written then
+    hs.pasteboard.setContents(written)
+    hs.timer.doAfter(pasteDelay, function() hs.eventtap.keyStroke({ "cmd" }, "v", 0) end)
+  end
 end
 
 local function handleMessage(message)
@@ -93,6 +105,9 @@ local function handleMessage(message)
       eval("setText", pendingText)
       pendingText = nil
     end
+  elseif message.type == "write" then
+    written = message.text
+    hs.pasteboard.setContents(message.text)
   elseif message.type == "copy" then
     hs.pasteboard.setContents(message.text)
   elseif message.type == "read" then
@@ -125,6 +140,29 @@ local function create()
   return true
 end
 
+local function open(text)
+  written = nil
+  local frame = (previousWindow and previousWindow:screen() or hs.screen.mainScreen()):frame()
+  local w = math.min(width, frame.w - 2 * margin) + 2 * margin
+  local h = math.min(height, frame.h - 2 * margin) + 2 * margin
+  webview:frame({
+    x = frame.x + (frame.w - w) / 2,
+    y = frame.y + (frame.h - h) / 2,
+    w = w,
+    h = h,
+  })
+
+  if ready then
+    eval("setText", text)
+  else
+    pendingText = text
+  end
+
+  visible = true
+  hs.focus()
+  webview:show()
+end
+
 function M.show()
   if not webview and not create() then
     hs.alert.show("Helix editor isn't built; run build-hx-editor")
@@ -138,28 +176,32 @@ function M.show()
     return
   end
 
+  if opening then return end
+  opening = true
   previousWindow = hs.window.focusedWindow()
   previousApp = hs.application.frontmostApplication()
-  local frame = (previousWindow and previousWindow:screen() or hs.screen.mainScreen()):frame()
-  local w = math.min(width, frame.w - 2 * margin) + 2 * margin
-  local h = math.min(height, frame.h - 2 * margin) + 2 * margin
-  webview:frame({
-    x = frame.x + (frame.w - w) / 2,
-    y = frame.y + (frame.h - h) / 2,
-    w = w,
-    h = h,
-  })
 
-  local text = hs.pasteboard.getContents() or ""
-  if ready then
-    eval("setText", text)
-  else
-    pendingText = text
-  end
-
-  visible = true
-  hs.focus()
-  webview:show()
+  local saved = hs.pasteboard.readAllData()
+  local started = hs.timer.secondsSinceEpoch()
+  timer = hs.timer.waitUntil(function()
+    local mods = hs.eventtap.checkKeyboardModifiers()
+    return not (mods.ctrl or mods.alt or mods.cmd or mods.shift) or hs.timer.secondsSinceEpoch() > started + timeout
+  end, function()
+    hs.pasteboard.clearContents()
+    local count = hs.pasteboard.changeCount()
+    local deadline = hs.timer.secondsSinceEpoch() + timeout
+    hs.eventtap.keyStroke({ "cmd" }, "c", 0)
+    timer = hs.timer.waitUntil(function()
+      return hs.pasteboard.changeCount() ~= count or hs.timer.secondsSinceEpoch() > deadline
+    end, function()
+      opening = false
+      local text
+      if hs.pasteboard.changeCount() ~= count then text = hs.pasteboard.getContents() end
+      hs.pasteboard.writeAllData(saved)
+      if text == nil or text == "" then text = hs.pasteboard.getContents() end
+      open(text or "")
+    end, pollInterval)
+  end, pollInterval)
 end
 
 return M

@@ -34,7 +34,7 @@ let saved = "";
 
 function write() {
   saved = view.state.doc.toString();
-  post({ type: "copy", text: saved });
+  post({ type: "write", text: saved });
 }
 
 function quit(cx) {
