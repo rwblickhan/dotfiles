@@ -78,7 +78,7 @@ if status is-interactive
     abbr -a p pnpm
     abbr -a r 'mise run'
 
-    abbr -a bbic "mise bootstrap --update && mise bootstrap packages prune --manager brew && mise bootstrap packages prune --manager brew-cask && mise prune"
+    abbr -a bbic "mise bootstrap --self-update --update --upgrade && mise bootstrap packages prune --manager brew && mise bootstrap packages prune --manager brew-cask && mise prune"
     abbr -a cl collapse_layout
     abbr -a jd "jj desc -r"
     abbr -a jjf --set-cursor "jj_fork % && workspace_layout"
