@@ -1,0 +1,43 @@
+#!/opt/homebrew/bin/fish
+
+argparse h/help -- $argv
+or exit 1
+
+if set -q _flag_help
+    echo "Usage: build-hx-editor [LIBRARY_DIR]"
+    echo ""
+    echo "Builds the Helix clipboard editor that Hammerspoon shows, bundling"
+    echo "codemirror-helix-keybindings into ~/.hammerspoon/hx_editor.js."
+    echo ""
+    echo "Without LIBRARY_DIR, the library is cloned (or updated) from GitHub"
+    echo "into ~/.local/share/codemirror-helix-keybindings."
+    exit 0
+end
+
+set -l src ~/.local/share/hx-editor
+set -l lib $argv[1]
+
+if test -z "$lib"
+    set lib ~/.local/share/codemirror-helix-keybindings
+    if test -d $lib/.git
+        git -C $lib pull --ff-only --quiet 2>/dev/null
+    else
+        git clone --quiet https://github.com/rwblickhan/codemirror-helix-keybindings.git $lib
+        or exit 1
+    end
+end
+
+set lib (path resolve $lib)
+
+if not test -f $lib/package.json
+    echo "build-hx-editor: no package.json in $lib" >&2
+    exit 1
+end
+
+cd $lib
+and bun install
+and bun run build
+and cd $src
+and bun install
+and bun build.js $lib ~/.hammerspoon/hx_editor.js
+and echo "Built ~/.hammerspoon/hx_editor.js; reload Hammerspoon to use it"

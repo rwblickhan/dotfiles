@@ -7,6 +7,7 @@ local quickSwitcher = require("quick_switcher")
 local emojiPicker = require("emoji_picker")
 local snippetPicker = require("snippet_picker")
 local textExpander = require("text_expander")
+local hxClipboard = require("hx_clipboard")
 
 hs.alert.show("Config reloaded", hs.screen.mainScreen())
 
@@ -197,10 +198,6 @@ local function focusFacebookMessages()
   if not (ok and found == "yes") then
     launchProfile()
   end
-end
-
-local function hxClipboard()
-  hs.task.new(os.getenv("HOME") .. "/.local/bin/hxclip", nil):start()
 end
 
 local function showOrHide(appName)
@@ -510,10 +507,8 @@ hs.hotkey.bind({ "alt" }, "space", snippetPicker.show)
 
 textExpander.start()
 
--- ins = edit clipboard in Helix
-hs.hotkey.bind({}, "help", hxClipboard)
--- delete = edit clipboard in Helix
-spoon.LeftRightHotkey:bind(rightCmd, "delete", hxClipboard)
+-- ctrl+opt+c = edit clipboard in Helix
+hs.hotkey.bind({ "ctrl", "alt" }, "c", hxClipboard.show)
 
 -- other hotkeys to set up
 -- right-cmd+= (karabiner-synthesized as Hyper+=) - QuickSoulver in Soulver 3

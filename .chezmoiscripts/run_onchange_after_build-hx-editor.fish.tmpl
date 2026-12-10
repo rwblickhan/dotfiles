@@ -1,0 +1,14 @@
+#!/usr/bin/env fish
+
+# main.js: {{ include "dot_local/share/hx-editor/main.js" | sha256sum }}
+# build.js: {{ include "dot_local/share/hx-editor/build.js" | sha256sum }}
+# package.json: {{ include "dot_local/share/hx-editor/package.json" | sha256sum }}
+
+if test (uname) != Darwin
+    exit 0
+end
+
+~/.local/bin/build-hx-editor
+or echo "Could not build the Helix clipboard editor; run build-hx-editor to retry" >&2
+
+exit 0

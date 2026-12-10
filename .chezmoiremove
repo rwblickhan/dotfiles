@@ -79,3 +79,4 @@ Brewfile
 .config/fish/functions/ghostty_workspace_layout.fish
 .claude/AGENTS.md
 .config/fish/functions/r2b_endpoint.fish
+.local/bin/hxclip
