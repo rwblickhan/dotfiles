@@ -49,6 +49,19 @@ local function trim(s)
   return s:match("^%s*(.-)%s*$")
 end
 
+local function parseOptions(text)
+  local options = {}
+  for line in (text or ""):gmatch("[^\r\n]+") do
+    local name, value = line:match("^([^|]*)|(.*)$")
+    name = trim(name or line)
+    value = value and trim(value) or name
+    if name ~= "" then
+      table.insert(options, { name = name, value = value ~= "" and value or name })
+    end
+  end
+  return options
+end
+
 local function decodeSettings(text)
   local links, engines, snippets = {}, {}, {}
   local currentTable, fields = nil, {}
@@ -62,7 +75,13 @@ local function decodeSettings(text)
       end
     elseif currentTable == "search_engines" then
       if fields.title and fields.trigger and fields.url_template then
-        table.insert(engines, { title = fields.title, trigger = fields.trigger, urlTemplate = fields.url_template })
+        table.insert(engines, {
+          title = fields.title,
+          trigger = fields.trigger,
+          urlTemplate = fields.url_template,
+          options = parseOptions(fields.options),
+          autocapitalizesQuery = fields.autocapitalizes_query == "true",
+        })
       else
         logger.wf("Skipping [[search_engines]] entry missing title, trigger or url_template")
       end
@@ -89,6 +108,10 @@ local function decodeSettings(text)
     elseif currentTable then
       local key, rest = line:match('^([^=]-)%s*=%s*"(.*)$')
       local value = rest and parseTomlString(rest)
+      if not value then
+        key, value = line:match("^([^=]-)%s*=%s*(%a+)$")
+        if value ~= "true" and value ~= "false" then value = nil end
+      end
       if value then fields[trim(key)] = value end
     end
   end

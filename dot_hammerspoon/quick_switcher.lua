@@ -10,9 +10,19 @@ local home = os.getenv("HOME")
 local usageSettingsKey = "quickSwitcherUsage"
 local fallbackTrigger = "g"
 
-local function searchURL(engine, query)
-  local encoded = index.percentEncode(query)
-  return (index.expandPlaceholders(engine.urlTemplate):gsub("%%s", function() return encoded end))
+local defaultPlaceholder = "Search apps, settings, quicklinks and search engines…"
+
+local function capitalizeFirstLetter(s)
+  return (s:gsub("^(%s*)(%l)", function(space, c) return space .. c:upper() end))
+end
+
+local function searchURL(engine, query, option)
+  if engine.autocapitalizesQuery then query = capitalizeFirstLetter(query) end
+  local encodedQuery = index.percentEncode(query)
+  local encodedOption = index.percentEncode(option or "")
+  return (index.expandPlaceholders(engine.urlTemplate)
+    :gsub("%%o", function() return encodedOption end)
+    :gsub("%%s", function() return encodedQuery end))
 end
 
 -- Sources
@@ -237,6 +247,7 @@ end
 local allItems = {}
 local enginesByTrigger = {}
 local results = {}
+local pendingOptionSearch = nil
 
 local function withFrecency(items)
   local usage = hs.settings.get(usageSettingsKey) or {}
@@ -274,7 +285,34 @@ local function engineSearchResult(item, query)
   }
 end
 
+local function optionResults(query)
+  local pending = pendingOptionSearch
+  local scored = {}
+  for i, option in ipairs(pending.item.engine.options) do
+    local rank = query == "" and 0 or index.rank(query, option.name, nil, 0)
+    if rank then table.insert(scored, { option = option, rank = rank, order = i }) end
+  end
+  table.sort(scored, function(a, b)
+    if a.rank == b.rank then return a.order < b.order end
+    return a.rank > b.rank
+  end)
+  local out = {}
+  for _, s in ipairs(scored) do
+    table.insert(out, {
+      item = pending.item,
+      query = pending.query,
+      option = s.option,
+      text = s.option.name,
+      subText = string.format('%s · "%s"', pending.item.title, pending.query),
+      image = pending.item.image,
+    })
+  end
+  return out
+end
+
 local function search(query)
+  if pendingOptionSearch then return optionResults(query) end
+
   local engineItem, engineQuery = triggeredSearch(query)
   if engineItem then return { engineSearchResult(engineItem, engineQuery) } end
 
@@ -321,7 +359,15 @@ end
 
 local function showWithQuery(query)
   allItems = buildItems()
+  chooser:placeholderText(defaultPlaceholder)
   chooser:query(query)
+  chooser:show()
+end
+
+local function showOptions(item, query)
+  pendingOptionSearch = { item = item, query = query }
+  chooser:placeholderText("Choose " .. item.title .. "…")
+  chooser:query("")
   chooser:show()
 end
 
@@ -337,7 +383,12 @@ local function activate(result)
     index.recordUse(usageSettingsKey, item.key)
     openURL(index.expandPlaceholders(item.link.urlTemplate))
   elseif item.kind == "engine" then
-    if result.query then
+    if result.option then
+      index.recordUse(usageSettingsKey, item.key)
+      openURL(searchURL(item.engine, result.query, result.option.value))
+    elseif result.query and #item.engine.options > 0 then
+      hs.timer.doAfter(0, function() showOptions(item, result.query) end)
+    elseif result.query then
       index.recordUse(usageSettingsKey, item.key)
       openURL(searchURL(item.engine, result.query))
     else
@@ -347,14 +398,15 @@ local function activate(result)
 end
 
 chooser = webchooser.new(function(choice)
-  if not choice then return end
-  local result = results[choice.id]
+  local result = choice and results[choice.id]
+  pendingOptionSearch = nil
   if result then activate(result) end
 end)
-chooser:placeholderText("Search apps, settings, quicklinks and search engines…")
+chooser:placeholderText(defaultPlaceholder)
 chooser:queryChangedCallback(refresh)
 
 function M.show()
+  pendingOptionSearch = nil
   showWithQuery("")
 end
 
