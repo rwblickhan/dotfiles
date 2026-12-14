@@ -17,7 +17,6 @@ local function capitalizeFirstLetter(s)
 end
 
 local function searchURL(engine, query, option)
-  if engine.autocapitalizesQuery then query = capitalizeFirstLetter(query) end
   local encodedQuery = index.percentEncode(query)
   local encodedOption = index.percentEncode(option or "")
   return (index.expandPlaceholders(engine.urlTemplate)
@@ -159,8 +158,22 @@ local function openURL(url)
   local bundleID = scheme and hs.urlevent.getDefaultHandler(scheme)
   if bundleID then
     hs.urlevent.openURLWithBundle(url, bundleID)
-  else
-    hs.alert.show("No app can open " .. url)
+    return true
+  end
+  hs.alert.show("No app can open " .. url)
+  return false
+end
+
+local function openLink(link)
+  if openURL(index.expandPlaceholders(link.urlTemplate)) and link.showAlert then
+    hs.alert.show("Opened " .. link.title)
+  end
+end
+
+local function openSearch(engine, query, optionValue)
+  if engine.autocapitalizesQuery then query = capitalizeFirstLetter(query) end
+  if openURL(searchURL(engine, query, optionValue)) and engine.showAlert then
+    hs.alert.show(engine.title .. ": " .. query)
   end
 end
 
@@ -381,16 +394,16 @@ local function activate(result)
     openURL(item.url)
   elseif item.kind == "link" then
     index.recordUse(usageSettingsKey, item.key)
-    openURL(index.expandPlaceholders(item.link.urlTemplate))
+    openLink(item.link)
   elseif item.kind == "engine" then
     if result.option then
       index.recordUse(usageSettingsKey, item.key)
-      openURL(searchURL(item.engine, result.query, result.option.value))
+      openSearch(item.engine, result.query, result.option.value)
     elseif result.query and #item.engine.options > 0 then
       hs.timer.doAfter(0, function() showOptions(item, result.query) end)
     elseif result.query then
       index.recordUse(usageSettingsKey, item.key)
-      openURL(searchURL(item.engine, result.query))
+      openSearch(item.engine, result.query)
     else
       hs.timer.doAfter(0, function() showWithQuery(item.engine.trigger .. " ") end)
     end

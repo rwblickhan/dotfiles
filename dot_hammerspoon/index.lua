@@ -69,7 +69,11 @@ local function decodeSettings(text)
   local function flush()
     if currentTable == "links" then
       if fields.title and fields.url_template then
-        table.insert(links, { title = fields.title, urlTemplate = fields.url_template })
+        table.insert(links, {
+          title = fields.title,
+          urlTemplate = fields.url_template,
+          showAlert = fields.show_alert == "true",
+        })
       else
         logger.wf("Skipping [[links]] entry missing title or url_template")
       end
@@ -81,6 +85,7 @@ local function decodeSettings(text)
           urlTemplate = fields.url_template,
           options = parseOptions(fields.options),
           autocapitalizesQuery = fields.autocapitalizes_query == "true",
+          showAlert = fields.show_alert == "true",
         })
       else
         logger.wf("Skipping [[search_engines]] entry missing title, trigger or url_template")

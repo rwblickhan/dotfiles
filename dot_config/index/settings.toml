@@ -144,6 +144,7 @@ trigger = "t"
 url_template = "things:///add?title=%s&list-id=%o&when=today"
 options = "🏪 Errands | 2e4RzYsukAz2prQG9ktfS3\n💵 Finance | TA3j5otm3UBKzBRS1x7zEz\n👟 Health & Athletics | MjsDscyxCe17qMBaS871uA\n✒️ Hobbies | GhbTFDzk2VBdg3uVsnSD2Q\n🦭 Relationships, Events, & Travel | MrpX2ED1oMuJ4MygFiTBgG\n🖥️ Work | 5JRNivfSJHMTNfThmN4mWp"
 autocapitalizes_query = true
+show_alert = true
 
 [[search_engines]]
 title = "TMDB"
