@@ -6,6 +6,7 @@ local webchooser = require("webchooser")
 local quickSwitcher = require("quick_switcher")
 local emojiPicker = require("emoji_picker")
 local snippetPicker = require("snippet_picker")
+local quickTap = require("quick_tap")
 local textExpander = require("text_expander")
 local hxClipboard = require("hx_clipboard")
 
@@ -504,6 +505,9 @@ hs.hotkey.bind({ "ctrl", "cmd" }, "space", emojiPicker.show)
 
 -- opt+space = snippet picker
 hs.hotkey.bind({ "alt" }, "space", snippetPicker.show)
+
+-- right-cmd+space = quick tap: press a button or link in the focused window
+spoon.LeftRightHotkey:bind(rightCmd, "space", quickTap.show)
 
 textExpander.start()
 
