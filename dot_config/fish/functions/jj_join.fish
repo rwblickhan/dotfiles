@@ -27,6 +27,13 @@ function jj_join --description "Remove this jj workspace and close its tab"
         return 1
     end
 
+    set -l undescribed "undescribed_ancestors($name@) & ~empty()"
+    if test (jj log --no-graph -r $undescribed -T '"x\n"' | count) -gt 0
+        echo "Refusing to join '$name': its stack has undescribed changes:" >&2
+        jj log -r $undescribed >&2
+        return 1
+    end
+
     cd $default_root
     jj workspace remove $name; or return 1
 
