@@ -377,11 +377,19 @@ local function showWithQuery(query)
   chooser:show()
 end
 
-local function showOptions(item, query)
-  pendingOptionSearch = { item = item, query = query }
-  chooser:placeholderText("Choose " .. item.title .. "…")
-  chooser:query("")
-  chooser:show()
+local function continueInChooser(result)
+  local item = result.item
+  if item.kind ~= "engine" or result.option then return false end
+  if not result.query then
+    chooser:query(item.engine.trigger .. " ")
+  elseif #item.engine.options > 0 then
+    pendingOptionSearch = { item = item, query = result.query }
+    chooser:placeholderText("Choose " .. item.title .. "…")
+    chooser:query("")
+  else
+    return false
+  end
+  return true
 end
 
 local function activate(result)
@@ -396,17 +404,8 @@ local function activate(result)
     index.recordUse(usageSettingsKey, item.key)
     openLink(item.link)
   elseif item.kind == "engine" then
-    if result.option then
-      index.recordUse(usageSettingsKey, item.key)
-      openSearch(item.engine, result.query, result.option.value)
-    elseif result.query and #item.engine.options > 0 then
-      hs.timer.doAfter(0, function() showOptions(item, result.query) end)
-    elseif result.query then
-      index.recordUse(usageSettingsKey, item.key)
-      openSearch(item.engine, result.query)
-    else
-      hs.timer.doAfter(0, function() showWithQuery(item.engine.trigger .. " ") end)
-    end
+    index.recordUse(usageSettingsKey, item.key)
+    openSearch(item.engine, result.query, result.option and result.option.value)
   end
 end
 
@@ -417,6 +416,10 @@ chooser = webchooser.new(function(choice)
 end)
 chooser:placeholderText(defaultPlaceholder)
 chooser:queryChangedCallback(refresh)
+chooser:interceptCallback(function(choice)
+  local result = results[choice.id]
+  return result ~= nil and continueInChooser(result)
+end)
 
 function M.show()
   pendingOptionSearch = nil

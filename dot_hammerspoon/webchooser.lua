@@ -2,7 +2,9 @@
 -- rounded corners and a native-looking translucent panel.
 --
 -- Supported: new(callback, options), choices(table), query(string), placeholderText(string),
--- queryChangedCallback(fn), show(), hide(), cancel(), isVisible().
+-- queryChangedCallback(fn), interceptCallback(fn), show(), hide(), cancel(),
+-- isVisible(). An interceptCallback returning true for a selected choice keeps
+-- the chooser open and skips the callback.
 -- Choices use hs.chooser's shape: { text, subText, image, ... }. Without a
 -- queryChangedCallback, choices are filtered by the words in the query.
 --
@@ -398,6 +400,7 @@ function M:handleMessage(message)
     self:queryChanged()
   elseif message.type == "select" then
     local choice = self.currentChoices[message.index]
+    if choice and self.intercept and self.intercept(choice) then return end
     self:hide()
     self:restoreFocus()
     if choice then self.callback(choice) end
@@ -451,6 +454,11 @@ end
 
 function M:queryChangedCallback(fn)
   self.queryCallback = fn
+  return self
+end
+
+function M:interceptCallback(fn)
+  self.intercept = fn
   return self
 end
 
