@@ -34,6 +34,10 @@ set -gx FZF_CTRL_T_OPTS "--preview 'bat --style=numbers --color=always --line-ra
 set -gx EDITOR hx
 set -gx LEDGER_FILE ~/Developer/finance/2026.journal
 
+if set -q GH_TOKEN; and not set -q GITHUB_TOKEN
+    set -gx GITHUB_TOKEN $GH_TOKEN
+end
+
 if test (uname) = Darwin
     set -gx OP_BIOMETRIC_UNLOCK_ENABLED true
 end
