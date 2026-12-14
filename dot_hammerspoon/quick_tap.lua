@@ -46,7 +46,7 @@ local sliceSeconds = 0.02
 local renderInterval = 0.15
 local webAccessibilityDelay = 0.5
 
-local hintFont = "Menlo-Bold"
+local hintFont = "AtkinsonHyperlegibleNext-Bold"
 local hintTextSize = 11
 local hintPadding = { x = 3, y = 1 }
 local hintFill = { hex = "#006DCA", alpha = 0.95 }
