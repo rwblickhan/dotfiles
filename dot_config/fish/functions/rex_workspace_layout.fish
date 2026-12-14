@@ -6,6 +6,5 @@ function rex_workspace_layout --description "Split the current Rex pane into the
         rex split -b $REX_BLOCK --split=left --focus=false -c $PWD --json >/dev/null; or return
     end
 
-{{ if eq .chezmoi.username "rwblickhan" }}    pi
-{{ else }}    claude --permission-mode auto
-{{ end }}end
+    pi
+end
