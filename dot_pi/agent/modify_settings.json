@@ -5,4 +5,8 @@
 {{-   $settings = fromJson .chezmoi.stdin -}}
 {{- end -}}
 {{- $settings = setValueAtPath "tuiMode" "regular" $settings -}}
+{{- if ne .chezmoi.username "rwblickhan" -}}
+{{-   $settings = setValueAtPath "defaultProvider" "claude-code" $settings -}}
+{{-   $settings = setValueAtPath "defaultModel" "claude-fable-5-2" $settings -}}
+{{- end -}}
 {{- toPrettyJson "  " $settings }}
