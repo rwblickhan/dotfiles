@@ -46,7 +46,16 @@ local sliceSeconds = 0.02
 local renderInterval = 0.15
 local webAccessibilityDelay = 0.5
 
+local hintFont = "Menlo-Bold"
+local hintTextSize = 11
+local hintPadding = { x = 3, y = 1 }
+local hintFill = { hex = "#006DCA", alpha = 0.95 }
+local hintStroke = { hex = "#00508F", alpha = 1 }
+local hintTextColor = { white = 1, alpha = 1 }
+
 local chooser
+local overlay
+local overlayBounds
 local targets = {}
 local results = {}
 local scanID = 0
@@ -99,11 +108,82 @@ local function roleDescription(element, role)
   return (description:gsub("^%l", string.upper))
 end
 
+local function hintFor(order)
+  local n, length, span = order - 1, 2, 26 * 26
+  while n >= span do
+    n = n - span
+    length = length + 1
+    span = span * 26
+  end
+  local chars = {}
+  for i = length, 1, -1 do
+    chars[i] = string.char(97 + n % 26)
+    n = n // 26
+  end
+  return table.concat(chars)
+end
+
+local hintTextSizes = {}
+
+local function hintTextDimensions(length)
+  if not hintTextSizes[length] then
+    local size = hs.drawing.getTextDrawingSize(string.rep("M", length), { font = hintFont, size = hintTextSize })
+    hintTextSizes[length] = { w = math.ceil(size.w), h = math.ceil(size.h) }
+  end
+  return hintTextSizes[length]
+end
+
+local function hideOverlay()
+  if overlay then overlay:hide() end
+end
+
+local function renderOverlay(scored)
+  if not overlay or not overlayBounds then return end
+  if #scored == 0 then
+    overlay:hide()
+    return
+  end
+  local elements = {}
+  for _, s in ipairs(scored) do
+    local target = s.target
+    local textSize = hintTextDimensions(#target.hint)
+    local w, h = textSize.w + 2 * hintPadding.x, textSize.h + 2 * hintPadding.y
+    local frame = {
+      x = math.max(0, math.min(target.frame.x - overlayBounds.x, overlayBounds.w - w)),
+      y = math.max(0, math.min(target.frame.y - overlayBounds.y, overlayBounds.h - h)),
+      w = w,
+      h = h,
+    }
+    elements[#elements + 1] = {
+      type = "rectangle",
+      action = "strokeAndFill",
+      fillColor = hintFill,
+      strokeColor = hintStroke,
+      strokeWidth = 1,
+      roundedRectRadii = { xRadius = 3, yRadius = 3 },
+      frame = frame,
+    }
+    elements[#elements + 1] = {
+      type = "text",
+      text = target.hint:upper(),
+      textFont = hintFont,
+      textSize = hintTextSize,
+      textColor = hintTextColor,
+      textAlignment = "center",
+      frame = { x = frame.x, y = frame.y + hintPadding.y, w = w, h = textSize.h },
+    }
+  end
+  overlay:replaceElements(elements)
+  overlay:show()
+end
+
 local function refresh(query)
   query = index.trim(query or chooser:query())
+  local hintQuery = query:lower()
   local scored = {}
   for _, target in ipairs(targets) do
-    local rank = index.rank(query, target.text, nil, 0)
+    local rank = index.rank(query, target.text, target.hint, 0)
+      or (target.hint:sub(1, #hintQuery) == hintQuery and -math.huge)
     if rank then table.insert(scored, { target = target, rank = rank }) end
   end
   table.sort(scored, function(a, b)
@@ -115,9 +195,10 @@ local function refresh(query)
   for i = 1, math.min(#scored, maxChoices) do
     local target = scored[i].target
     results[i] = target
-    choices[i] = { text = target.text, subText = target.subText, id = i }
+    choices[i] = { text = target.text, subText = target.hint:upper() .. " · " .. target.subText, id = i }
   end
   chooser:choices(choices)
+  renderOverlay(scored)
 end
 
 local function visit(element, bounds, stack)
@@ -138,6 +219,7 @@ local function visit(element, bounds, stack)
         subText = roleDescription(element, role),
         frame = frame,
         order = #targets + 1,
+        hint = hintFor(#targets + 1),
       })
     end
   end
@@ -213,6 +295,7 @@ end
 
 chooser = webchooser.new(function(choice)
   stopScan()
+  hideOverlay()
   local target = choice and results[choice.id]
   targets, results = {}, {}
   if target then hs.timer.doAfter(0.05, function() activate(target) end) end
@@ -235,6 +318,14 @@ function M.show()
   end
   local justEnabled = enableWebAccessibility(app, appElement)
   targets, results = {}, {}
+  overlayBounds = bounds
+  if not overlay then
+    overlay = hs.canvas.new(bounds)
+      :level(hs.canvas.windowLevels.floating)
+      :behaviorAsLabels({ "canJoinAllSpaces", "transient" })
+      :clickActivating(false)
+  end
+  overlay:frame(bounds)
   chooser:placeholderText("Tap a button or link in " .. app:name() .. "…")
   chooser:query("")
   chooser:show()
