@@ -1,4 +1,4 @@
-function jj_join --description "Remove this jj workspace and cd back to the default workspace"
+function jj_join --description "Remove this jj workspace and close its tab"
     set -l name $argv[1]
 
     set -l current_root (jj workspace root)
@@ -29,7 +29,17 @@ function jj_join --description "Remove this jj workspace and cd back to the defa
 
     cd $default_root
     jj workspace remove $name; or return 1
-    rex_rename_tab (path basename $default_root)
 
-    echo "Joined workspace '$name'; back in $default_root"
+    set -l window
+    if test "$TERM_PROGRAM" = rex; and set -q REX_BLOCK REX_SESSION
+        set window (rex block inspect $REX_BLOCK --json 2>/dev/null | jq -er '.block.window_id')
+    end
+
+    if test -n "$window"; and test (rex window ls -s $REX_SESSION -q | count) -gt 1
+        rex window close -s $REX_SESSION $window
+    else
+        collapse_layout
+        rex_rename_tab (path basename $default_root)
+        echo "Joined workspace '$name'; back in $default_root"
+    end
 end

@@ -81,8 +81,8 @@ if status is-interactive
     abbr -a mb "mise bootstrap --self-update --update --upgrade && mise bootstrap packages prune --manager brew && mise bootstrap packages prune --manager brew-cask && mise prune"
     abbr -a cl collapse_layout
     abbr -a jd "jj desc -r"
-    abbr -a jjf --set-cursor "jj_fork % && workspace_layout"
-    abbr -a jjj "collapse_layout && jj_join"
+    abbr -a jjf jj_fork
+    abbr -a jjj jj_join
     abbr -a jjw jj_watch
     abbr -a wl workspace_layout
 
