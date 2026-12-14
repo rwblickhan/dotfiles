@@ -8,5 +8,10 @@
 {{- if ne .chezmoi.username "rwblickhan" -}}
 {{-   $settings = setValueAtPath "defaultProvider" "claude-code" $settings -}}
 {{-   $settings = setValueAtPath "defaultModel" "claude-fable-5-2" $settings -}}
+{{-   $skills := list -}}
+{{-   range glob "/workspaces/*/.agents/skills/*/SKILL.md" -}}
+{{-     $skills = append $skills (printf "-~/.agents/skills/%s" (base (dir .))) -}}
+{{-   end -}}
+{{-   $settings = setValueAtPath "skills" (uniq $skills) $settings -}}
 {{- end -}}
 {{- toPrettyJson "  " $settings }}
