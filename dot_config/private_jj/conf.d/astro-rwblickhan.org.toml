@@ -1,0 +1,18 @@
+# :schema https://docs.jj-vcs.dev/latest/config-schema.json
+
+--when.repositories = ["~/Developer/astro-rwblickhan.org"]
+
+[snapshot]
+max-new-file-size = "2MiB"
+
+[fix.tools.last-updated-date]
+enabled = true
+
+[fix.tools.optimize-images]
+command = ["node", "scripts/optimize-images.mjs", "--stdin", "$path"]
+patterns = [
+  "glob-i:'src/assets/**/*.jpg'",
+  "glob-i:'src/assets/**/*.jpeg'",
+  "glob-i:'src/assets/**/*.png'",
+  "glob-i:'src/assets/**/*.webp'",
+]
