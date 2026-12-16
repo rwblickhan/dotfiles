@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "drafts": {
+      "command": "npx",
+      "args": ["-y", "@agiletortoise/drafts-mcp-server"]
+    }
+  }
+}
