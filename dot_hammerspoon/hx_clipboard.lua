@@ -2,7 +2,8 @@
 -- Helix editor (CodeMirror with codemirror-helix-keybindings) rendered in an
 -- hs.webview. :w copies the buffer to the clipboard, :q closes the editor, and
 -- :wq or :x does both. Closing after a write also pastes the buffer into the
--- app the editor was opened from.
+-- app the editor was opened from. Dragging the bar at the top of the editor
+-- moves it around the screen.
 --
 -- The editor's JavaScript is built by build-hx-editor into hx_editor.js.
 
@@ -12,6 +13,7 @@ local width = 900
 local height = 620
 local margin = 24
 local cornerRadius = 14
+local handleHeight = 18
 local name = "hxClipboard"
 local timeout = 0.5
 local pollInterval = 0.02
@@ -55,11 +57,32 @@ local html = [[
     box-shadow: 0 0 0 0.5px var(--border), 0 12px 32px rgba(0, 0, 0, 0.3);
     overflow: hidden;
   }
-  #editor { height: 100%; }
+  #handle {
+    height: HANDLEpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+  }
+  #handle::after {
+    content: "";
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--sep);
+  }
+  #editor { height: calc(100% - HANDLEpx); }
 </style>
 </head>
 <body>
-<div id="panel"><div id="editor"></div></div>
+<div id="panel"><div id="handle"></div><div id="editor"></div></div>
+<script>
+document.getElementById("handle").addEventListener("mousedown", (event) => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  webkit.messageHandlers.hxClipboard.postMessage({ type: "drag" });
+});
+</script>
 <script>
 ]]
 
@@ -72,6 +95,7 @@ local previousWindow
 local opening = false
 local written
 local timer
+local dragTap
 
 local function eval(fn, ...)
   local args = {}
@@ -87,9 +111,33 @@ local function restoreFocus()
   end
 end
 
+local function stopDrag()
+  if not dragTap then return end
+  dragTap:stop()
+  dragTap = nil
+end
+
+local function drag()
+  stopDrag()
+  if not visible or not hs.mouse.getButtons().left then return end
+  local start = hs.mouse.absolutePosition()
+  local origin = webview:topLeft()
+  local types = hs.eventtap.event.types
+  dragTap = hs.eventtap.new({ types.leftMouseDragged, types.leftMouseUp }, function(event)
+    if event:getType() == types.leftMouseUp then
+      stopDrag()
+    else
+      local position = event:location()
+      webview:topLeft({ x = origin.x + position.x - start.x, y = origin.y + position.y - start.y })
+    end
+    return false
+  end):start()
+end
+
 local function close()
   if not visible then return end
   visible = false
+  stopDrag()
   webview:hide()
   restoreFocus()
   if written then
@@ -112,6 +160,8 @@ local function handleMessage(message)
     hs.pasteboard.setContents(message.text)
   elseif message.type == "read" then
     eval("clipboardRead", message.id, hs.pasteboard.getContents() or "")
+  elseif message.type == "drag" then
+    drag()
   elseif message.type == "close" then
     close()
   end
@@ -124,6 +174,7 @@ local function create()
   file:close()
 
   local page = html:gsub("MARGIN", tostring(margin)):gsub("RADIUS", tostring(cornerRadius))
+    :gsub("HANDLE", tostring(handleHeight))
     .. bundle .. "\n</script>\n</body>\n</html>\n"
 
   local content = hs.webview.usercontent.new(name)
