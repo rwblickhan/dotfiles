@@ -17,6 +17,7 @@ zsh = true
 {{- end }}
 {{- if eq .chezmoi.username "rwblickhan" }}
 "brew:whisper.cpp" = "latest"
+"brew:xz" = "latest"
 {{- end }}
 "brew-cask:1password-cli" = "latest"
 "brew-cask:bloom" = "latest"
@@ -31,6 +32,16 @@ zsh = true
 {{- if eq .chezmoi.username "rwblickhan" }}
 "brew-cask:calibre" = "latest"
 "brew-cask:jellyfin" = "latest"
+"brew-cask:utm" = "latest"
+{{- end }}
+{{- if eq .chezmoi.username "rwblickhan" }}
+
+[bootstrap.macos.launchd.agents.home-assistant]
+program = "/bin/sh"
+args = ["-c", "sleep 30; s=$(/opt/homebrew/bin/utmctl status 'Home Assistant' 2>/dev/null) || exit 0; [ \"$s\" = started ] || /opt/homebrew/bin/utmctl start --hide 'Home Assistant'"]
+run_at_load = true
+stdout_path = "~/Library/Logs/home-assistant-vm.log"
+stderr_path = "~/Library/Logs/home-assistant-vm.log"
 {{- end }}
 
 [tools]

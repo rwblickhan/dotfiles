@@ -1,6 +1,6 @@
 function havm --description 'Manage the Home Assistant UTM virtual machine'
     set -l vm "Home Assistant"
-    set -l url http://homeassistant.local:8123
+    set -l url http://homeassistant.local
 
     switch "$argv[1]"
         case status ''
@@ -11,6 +11,40 @@ function havm --description 'Manage the Home Assistant UTM virtual machine'
             else
                 echo "web: "(set_color green)"$url ($code)"(set_color normal)
             end
+        case create
+            if utmctl status $vm >/dev/null 2>&1
+                echo "havm: '$vm' already exists"
+                return 0
+            end
+            set -l release (curl -fsSL 'https://api.github.com/repos/home-assistant/operating-system/releases?per_page=20' | jq -c '[.[] | select(.prerelease | not) | {tag: .tag_name, asset: (.assets[] | select(.name | test("^haos_generic-aarch64-.*\\.qcow2\\.xz$")))}][0]')
+            or return 1
+            set -l tag (echo $release | jq -r .tag)
+            set -l url (echo $release | jq -r .asset.browser_download_url)
+            set -l digest (echo $release | jq -r .asset.digest | string replace sha256: '')
+            set -l tmp (mktemp -d)
+            echo "havm: downloading Home Assistant OS $tag"
+            curl -fL --progress-bar -o $tmp/haos.qcow2.xz $url; or return 1
+            if test (shasum -a 256 $tmp/haos.qcow2.xz | string split -f1 ' ') != $digest
+                echo "havm: checksum mismatch" >&2
+                rm -rf $tmp
+                return 1
+            end
+            xz -d $tmp/haos.qcow2.xz; or return 1
+            set -l iface (route -n get default | string match -r 'interface: (\S+)')[2]
+            osascript -e "tell application \"UTM\"
+                set vm to make new virtual machine with properties {backend:qemu, configuration:{name:\"$vm\", architecture:\"aarch64\", memory:2048, cpu cores:2, hypervisor:true, uefi:true, drives:{{source:POSIX file \"$tmp/haos.qcow2\"}}, network interfaces:{{mode:bridged, host interface:\"$iface\"}}}}
+                set cfg to configuration of vm
+                set d to (item 1 of drives of cfg) & {guest size:32768}
+                set drives of cfg to {d}
+                update configuration of vm with cfg
+            end tell" >/dev/null
+            or begin
+                rm -rf $tmp
+                return 1
+            end
+            rm -rf $tmp
+            utmctl start --hide $vm
+            echo "havm: created '$vm'; open $url once it has booted"
         case start
             utmctl start --hide $vm
         case stop
@@ -50,7 +84,7 @@ function havm --description 'Manage the Home Assistant UTM virtual machine'
             end
             utmctl snapshot delete $vm --snapshot $argv[2]
         case '*'
-            echo "usage: havm [status|start|stop [--force]|restart|ip|open|snapshots|snapshot [name]|restore <name>|delete-snapshot <name>]" >&2
+            echo "usage: havm [status|create|start|stop [--force]|restart|ip|open|snapshots|snapshot [name]|restore <name>|delete-snapshot <name>]" >&2
             return 1
     end
 end
