@@ -8,6 +8,12 @@
 {{- if ne .chezmoi.username "rwblickhan" -}}
 {{-   $settings = setValueAtPath "defaultProvider" "claude-code" $settings -}}
 {{-   $settings = setValueAtPath "defaultModel" "claude-fable-5-2" $settings -}}
+{{-   $packages := list -}}
+{{-   if hasKey $settings "packages" -}}
+{{-     $packages = get $settings "packages" -}}
+{{-   end -}}
+{{-   $packages = append $packages "https://github.com/earendil-works/pi-claude-code" -}}
+{{-   $settings = setValueAtPath "packages" (uniq $packages) $settings -}}
 {{-   $skills := list -}}
 {{-   range glob "/workspaces/*/.agents/skills/*/SKILL.md" -}}
 {{-     $skills = append $skills (printf "-~/.agents/skills/%s" (base (dir .))) -}}
