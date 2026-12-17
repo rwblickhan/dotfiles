@@ -5,6 +5,9 @@
 {{-   $settings = fromJson .chezmoi.stdin -}}
 {{- end -}}
 {{- $settings = setValueAtPath "tuiMode" "regular" $settings -}}
+{{- $settings = setValueAtPath "doubleEscapeAction" "tree" $settings -}}
+{{- $settings = setValueAtPath "treeFilterMode" "no-tools" $settings -}}
+{{- $settings = setValueAtPath "terminal.showTerminalProgress" true $settings -}}
 {{- $packages := list -}}
 {{- if hasKey $settings "packages" -}}
 {{-   $packages = get $settings "packages" -}}
