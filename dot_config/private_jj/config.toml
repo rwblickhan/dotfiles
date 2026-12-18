@@ -208,14 +208,23 @@ pull = [
   "-c",
   """
 set -e
-# Unpublished changes sitting directly on a pushed bookmark, so they can follow it if the remote rewrites it
-followers=$(jj log -r 'roots(unpublished()) & (bookmarks() & published() ~ ::trunk())+ ~ merges()' --no-graph --no-pager -T 'change_id ++ " " ++ parents.map(|p| p.local_bookmarks().map(|b| b.name()).join(" ")).join(" ") ++ " " ++ parents.map(|p| p.commit_id()).join(" ") ++ "\n"' | awk '{print $1, $2, $NF}')
-jj git fetch
-while read -r id name old; do
+# Unpublished changes sitting directly on a pushed remote bookmark, so they can follow it if the remote rewrites it
+roots=$(jj log -r 'roots(unpublished()) & (remote_bookmarks(remote=origin) ~ ::trunk())+ ~ merges()' --no-graph --no-pager -T 'change_id ++ " " ++ parents.map(|p| p.remote_bookmarks().filter(|b| b.remote() == "origin").map(|b| b.name()).join(" ")).join(" ") ++ " " ++ parents.map(|p| p.commit_id()).join(" ") ++ "\n"' | awk '{print $1, $2, $NF}')
+followers=$(while read -r id name old; do
   [ -n "$id" ] || continue
-  new=$(jj log -r "present(\"$name\")" --no-graph --no-pager -T 'commit_id ++ "\n"')
-  if [ -n "$new" ] && [ "$new" != "$old" ] && [ "$(printf '%s\n' "$new" | wc -l)" -eq 1 ]; then
-    jj rebase -s "$id" -o "\"$name\""
+  tip=$(jj log -r "bookmarks(exact:\\"$name\\") & $id::" --no-graph --no-pager -T 'change_id ++ " "' | awk 'NF == 1 {print $1}')
+  echo "$id $name $old $tip"
+done <<< "$roots")
+jj git fetch
+while read -r id name old tip; do
+  [ -n "$id" ] || continue
+  new=$(jj log -r "present(\\"$name\\"@origin)" --no-graph --no-pager -T 'commit_id ++ "\n"')
+  if [ -n "$new" ] && [ "$new" != "$old" ]; then
+    jj rebase -s "$id" -o "\\"$name\\"@origin"
+    if [ -n "$tip" ]; then
+      jj bookmark set "$name" -r "$tip" --allow-backwards
+    fi
+    jj abandon "(::$old & unpublished()) ~ ::(visible_heads() ~ $old)"
   fi
 done <<< "$followers"
 jj rebase -s 'branch_roots()' -o 'trunk()'
