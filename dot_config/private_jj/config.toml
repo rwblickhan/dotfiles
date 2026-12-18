@@ -41,32 +41,34 @@ draft_commit_description = '''
 '''
 
 [revset-aliases]
-# Set all remote bookmarks to be immutable
-'immutable_heads()' = "builtin_immutable_heads() | remote_bookmarks()"
 'mine()' = 'author_email(exact:"rwb@rwblickhan.org") | author_email(exact:"russell.blickhan@vanta.com")'
-'branch_heads()' = 'heads(mine() & mutable()) ~ descendants(immutable() & ~::trunk())'
-'branch_roots()' = 'roots(mutable() & ::branch_heads())'
+# Pushed commits stay rewritable, but aliases treat them as off-limits via published()/unpublished()
+'published()' = '::(immutable_heads() | remote_bookmarks())'
+'unpublished()' = '~published()'
+'branch_heads()' = 'heads(mine() & unpublished()) ~ descendants(published() & ~::trunk())'
+'branch_roots()' = 'roots(unpublished() & ::branch_heads())'
 'closest_bookmark(to)' = 'heads(::to & bookmarks())'
-'closest_pushable(to)' = 'heads(::to & mutable() & ~description(exact:"") & (~empty() | merges()))'
-'mutable_ancestors(x)' = '::x & mutable()'
-'undescribed_ancestors(x)' = 'mutable_ancestors(x) & description(exact:"")'
-# stack(x, n) is the set of mutable commits reachable from 'x',
+'closest_unpublished(to)' = 'heads(::to & unpublished() & ~description(exact:"") & (~empty() | merges()))'
+'unpublished_ancestors(x)' = '::x & unpublished()'
+'undescribed_ancestors(x)' = 'unpublished_ancestors(x) & description(exact:"")'
+# stack(x, n) is the set of unpublished commits reachable from 'x',
 # with 'n' parents. 'n' is often useful to customize the display
 # and return set for certain operations. 'x' can be used to target
 # the set of 'roots' to traverse, e.g. @ is the current stack.
 'stack()' = 'stack(@)'
 'stack(x)' = 'stack(x, 2)'
-'stack(x, n)' = 'ancestors(reachable(x, mutable()), n)'
-'stack_tips()' = '@ | heads(mutable())'
+'stack(x, n)' = 'ancestors(reachable(x, unpublished()), n)'
+'stack_tips()' = '@ | heads(unpublished())'
 'stacks()' = 'trunk() | roots(trunk()..@):: | stack_tips() | roots(trunk()..stack_tips())-'
 
 [revsets]
-bookmark-advance-to = 'closest_pushable(@)'
+fix = 'reachable(@, unpublished())'
+bookmark-advance-to = 'closest_unpublished(@)'
 log = 'builtin_log() | bookmarks()'
 
 [aliases]
-# Squash the whole branch into its oldest mutable change
-collapse = ["squash", "--from", "mutable_ancestors(@)", "--into", "roots(mutable_ancestors(@))"]
+# Squash the whole branch into its oldest unpublished change
+collapse = ["squash", "--from", "unpublished_ancestors(@)", "--into", "roots(unpublished_ancestors(@))"]
 # Generate a bookmark from change description
 branch = [
   "util",
@@ -115,7 +117,7 @@ merge = [
   """
 set -e
 jj git fetch
-jj new 'heads(closest_pushable(@) | closest_bookmark(@))' 'main@origin' -m "${1:-Merge main}"
+jj new 'heads(closest_unpublished(@) | closest_bookmark(@))' 'main@origin' -m "${1:-Merge main}"
 names=$(jj log -r 'heads(::@ & bookmarks() & ~::(main@origin))' --no-graph --no-pager -T 'local_bookmarks.join(" ") ++ " "')
 if [ -n "${names// /}" ]; then
   jj bookmark advance $names
@@ -139,8 +141,8 @@ if [ -n "$(jj log -r "($rev) & ::trunk()" --no-graph --no-pager -T 'commit_id ++
   echo "Change $rev is already in trunk(); nothing to open a PR for." >&2
   exit 1
 fi
-# Same as `jj push`'s bare `jj fix`, which defaults to reachable(@, mutable()), but for $rev
-jj fix -s "reachable($rev, mutable())"
+# Same as `jj push`'s bare `jj fix`, which defaults to reachable(@, unpublished()), but for $rev
+jj fix -s "reachable($rev, unpublished())"
 name=$(jj log -r "$rev" --no-graph --no-pager -T 'local_bookmarks.map(|b| b.name()).join("\\n") ++ "\\n"' | head -n 1)
 if [ -n "$name" ]; then
   echo "Using existing bookmark $name" >&2
@@ -164,7 +166,7 @@ fi
 """,
   "pr",
 ]
-# Bookmark a change and submit it as a gh stack PR on top of the closest bookmark below it
+# Bookmark a change and link it with the bookmarks below it as a GitHub stack of PRs
 stack = [
   "util",
   "exec",
@@ -175,24 +177,25 @@ stack = [
 set -e
 rev="${1:-@}"
 # Same as `jj push`/`jj pr`: fix, then run pre-push hooks, before anything is pushed
-jj fix -s "reachable($rev, mutable())"
-orig=$(jj log -r @ --no-graph --no-pager -T change_id)
+jj fix -s "reachable($rev, unpublished())"
 name=$(jj branch "$rev")
 jj hooks "$name"
-parent=$(jj log -r "heads((trunk()..\\"$name\\"-) & bookmarks())" --limit 1 --no-graph --no-pager -T 'local_bookmarks.map(|b| b.name()).join("\\n") ++ "\\n"' | head -n 1)
-git checkout -f main
-if [ -z "$parent" ]; then
-  gh stack init "$name"
-else
-  gh stack checkout "$parent"
-  gh stack add "$name"
-fi
-gh stack submit --auto
-jj edit "$orig" >/dev/null 2>&1 || true
+branches=()
+while IFS= read -r below; do
+  [ -n "$below" ] && branches+=("$below")
+done < <(jj log -r "(trunk()..\"$name\"-) & bookmarks()" --reversed --no-graph --no-pager -T 'local_bookmarks.map(|b| b.name()).join(" ") ++ "\n"' | awk '{print $1}')
+branches+=("$name")
+push_args=()
+for branch in "${branches[@]}"; do
+  jj bookmark track "$branch" --remote=origin >/dev/null 2>&1 || true
+  push_args+=(-b "$branch")
+done
+jj git push "${push_args[@]}"
+gh stack link "${branches[@]}"
 """,
   "stack",
 ]
-# Fetch remote changes and rebase fully-mutable branches
+# Fetch remote changes and rebase fully-unpublished branches
 pull = [
   "util",
   "exec",
@@ -240,7 +243,7 @@ hooks = [
   "-c",
   """
 set -e
-to=$(jj log -r "exactly(${1:-heads(closest_pushable(@) | closest_bookmark(@))}, 1)" --no-graph --no-pager -T commit_id)
+to=$(jj log -r "exactly(${1:-heads(closest_unpublished(@) | closest_bookmark(@))}, 1)" --no-graph --no-pager -T commit_id)
 from=$(jj log -r "exactly(fork_point(trunk() | $to), 1)" --no-graph --no-pager -T commit_id)
 label=$(jj log -r "$to" --no-graph --no-pager -T 'commit_id.short(8) ++ " " ++ if(description, truncate_end(50, description.first_line(), "…"), "(no description)")')
 if [ "$from" = "$to" ]; then

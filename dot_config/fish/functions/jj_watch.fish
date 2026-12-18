@@ -2,7 +2,7 @@ function jj_watch --description "Auto-refreshing jj log that never snapshots the
     argparse --ignore-unknown 'n/interval=' 'r/revisions=+' -- $argv
     or return
 
-    set -l revisions 'present(@) | (stacks() & ancestors(immutable_heads().., 2)) | trunk() | bookmarks()'
+    set -l revisions 'present(@) | (stacks() & ancestors(unpublished(), 2)) | trunk() | bookmarks()'
     set -q _flag_revisions; and set revisions $_flag_revisions
 
     set -l interval 0.5
