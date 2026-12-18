@@ -199,7 +199,7 @@ fi
 """,
   "stack",
 ]
-# Fetch remote changes and rebase fully-unpublished branches
+# Fetch remote changes, rebase fully-unpublished branches, and keep unpublished changes on top of rewritten bookmarks
 pull = [
   "util",
   "exec",
@@ -208,7 +208,16 @@ pull = [
   "-c",
   """
 set -e
+# Unpublished changes sitting directly on a pushed bookmark, so they can follow it if the remote rewrites it
+followers=$(jj log -r 'roots(unpublished()) & (bookmarks() & published() ~ ::trunk())+ ~ merges()' --no-graph --no-pager -T 'change_id ++ " " ++ parents.map(|p| p.local_bookmarks().map(|b| b.name()).join(" ")).join(" ") ++ " " ++ parents.map(|p| p.commit_id()).join(" ") ++ "\n"' | awk '{print $1, $2, $NF}')
 jj git fetch
+while read -r id name old; do
+  [ -n "$id" ] || continue
+  new=$(jj log -r "present(\"$name\")" --no-graph --no-pager -T 'commit_id ++ "\n"')
+  if [ -n "$new" ] && [ "$new" != "$old" ] && [ "$(printf '%s\n' "$new" | wc -l)" -eq 1 ]; then
+    jj rebase -s "$id" -o "\"$name\""
+  fi
+done <<< "$followers"
 jj rebase -s 'branch_roots()' -o 'trunk()'
 jj new main
 """,
