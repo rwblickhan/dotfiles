@@ -166,7 +166,7 @@ fi
 """,
   "pr",
 ]
-# Bookmark a change and link it with the bookmarks below it as a GitHub stack of PRs
+# Bookmark a change and open it as a draft PR, linked as a GitHub stack with the bookmarks below it
 stack = [
   "util",
   "exec",
@@ -191,7 +191,11 @@ for branch in "${branches[@]}"; do
   push_args+=(-b "$branch")
 done
 jj git push "${push_args[@]}"
-gh stack link "${branches[@]}"
+if [ "${#branches[@]}" -gt 1 ]; then
+  gh stack link "${branches[@]}"
+elif [ -z "$(gh pr list --head "$name" --state open --json url --jq '.[0].url // empty')" ]; then
+  gh pr create --head "$name" --draft --fill
+fi
 """,
   "stack",
 ]
