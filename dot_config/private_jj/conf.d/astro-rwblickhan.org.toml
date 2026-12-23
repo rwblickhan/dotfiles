@@ -3,7 +3,7 @@
 --when.repositories = ["~/Developer/astro-rwblickhan.org"]
 
 [snapshot]
-max-new-file-size = "2MiB"
+max-new-file-size = "50MiB"
 
 [fix.tools.last-updated-date]
 enabled = true
