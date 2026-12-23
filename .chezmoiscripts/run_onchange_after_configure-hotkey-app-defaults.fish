@@ -39,7 +39,7 @@ defaults write app.soulver.appstore.mac SV_AFTER_LAUNCH_ACTION newSheetInDefault
 defaults write app.soulver.appstore.mac KeyboardShortcuts_toggleQuickSoulver -string '{"carbonKeyCode":24,"carbonModifiers":6912}'
 
 # Bloom (com.asiafu.Bloom)
-defaults write com.asiafu.Bloom BloomDefaultTerminal "file:///Applications/Ghostty.app/"
+defaults write com.asiafu.Bloom BloomDefaultTerminal "file:///Applications/Rex.app/"
 defaults write com.asiafu.Bloom BloomDefaultTextEditor "file:///Applications/iA%20Writer.app/"
 
 # Global search hotkey (Hyper+f): carbonKeyCode 3 is "f", carbonModifiers 6912 is hyper (cmd+opt+ctrl+shift)

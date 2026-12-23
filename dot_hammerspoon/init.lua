@@ -474,7 +474,9 @@ spoon.LeftRightHotkey:bind(rightCmd, "d", function() showOrHide("Drafts") end)
 -- e = email
 spoon.LeftRightHotkey:bind(rightCmd, "e", function() showOrHide("Mimestream") end)
 -- g = ghostty
-spoon.LeftRightHotkey:bind(rightCmd, "g", function() showOrHide("Ghostty") end)
+if os.getenv("USER") ~= "rwblickhan" then
+  spoon.LeftRightHotkey:bind(rightCmd, "g", function() showOrHide("Ghostty") end)
+end
 -- m = messenger
 spoon.LeftRightHotkey:bind(rightCmd, "m", focusFacebookMessages)
 -- n = notes

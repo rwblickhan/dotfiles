@@ -22,6 +22,10 @@
 .config/fish/completions/havm.fish
 .chezmoiscripts/configure-hotkey-app-defaults.fish
 {{ end -}}
+{{ if eq .chezmoi.username "rwblickhan" -}}
+.config/ghostty
+.config/fish/functions/ghostty_collapse_layout.fish
+{{ end -}}
 {{ if ne .chezmoi.os "linux" -}}
 .config/mise/conf.d/linux.toml
 {{ end -}}

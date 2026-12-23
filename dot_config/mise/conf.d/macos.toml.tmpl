@@ -23,8 +23,10 @@ zsh = true
 "brew-cask:bloom" = "latest"
 "brew-cask:font-atkinson-hyperlegible" = "latest"
 "brew-cask:betterdisplay" = "latest"
-"brew-cask:ghostty" = "latest"
 "brew-cask:darrylmorley/whatcable/whatcable" = "latest"
+{{- if eq .chezmoi.username "russellblickhan" }}
+"brew-cask:ghostty" = "latest"
+{{- end }}
 "brew-cask:hammerspoon" = "latest"
 "brew-cask:karabiner-elements" = "latest"
 "brew-cask:mac-mouse-fix" = "latest"
