@@ -4,6 +4,14 @@ test "$TERM_PROGRAM" = rex; or return
 set -g rex_status_threshold_ms 5000
 set -g rex_status_ignore vim nvim hx less man ssh mosh jjui lazygit fzf htop btop top claude pi
 
+function __rex_status_preexec --on-event fish_preexec
+    set -l cmdline (string trim -- $argv[1] | string collect)
+    test -n "$cmdline"; or return
+    set -l cmd (string split -n -f1 ' ' -- $cmdline)
+    contains -- $cmd $rex_status_ignore; and return
+    rex_status -t $cmdline working
+end
+
 function __rex_status_postexec --on-event fish_postexec
     set -l last_status $status
     set -l cmdline (string trim -- $argv[1] | string collect)
