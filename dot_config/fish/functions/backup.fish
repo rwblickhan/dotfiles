@@ -18,8 +18,22 @@ function backup
     echo (set_color blue)(date "+%H:%M:%S") "==> sync_bookmarks raindrop"(set_color normal)
     sync_bookmarks --links ~/links.json --cache ~/cache.db raindrop
 
+    set -l paths ~/Calibre\ Library/ ~/Desktop/ ~/Developer/ ~/Documents/ ~/Downloads/ ~/Movies/Personal/ ~/Music/Personal/ ~/Pictures/Personal/ ~/Documents/Obsidian\ Vaults ~/Library/Group\ Containers/X5AZV975AG.com.soulmen.shared/Ulysses/
+
+    set -l seagate "/Volumes/Seagate Portable Drive"
+    if test -d $seagate
+        set -a paths $seagate/
+    else
+        echo (set_color yellow)(date "+%H:%M:%S") "==> $seagate skipped (not mounted)"(set_color normal)
+    end
+
     echo (set_color blue)(date "+%H:%M:%S") "==> backup"(set_color normal)
-    restic -r (b2b_repository) backup --verbose ~/Calibre\ Library/ ~/Desktop/ ~/Developer/ ~/Documents/ ~/Downloads/ ~/Movies/Personal/ ~/Music/Personal/ ~/Pictures/Personal/ ~/Documents/Obsidian\ Vaults ~/Library/Group\ Containers/X5AZV975AG.com.soulmen.shared/Ulysses/
+    restic -r (b2b_repository) backup --verbose \
+        --exclude "$seagate/.DocumentRevisions-V100" \
+        --exclude "$seagate/.Spotlight-V100" \
+        --exclude "$seagate/.TemporaryItems" \
+        --exclude "$seagate/.fseventsd" \
+        $paths
 
     echo (set_color green)(date "+%H:%M:%S") "==> done"(set_color normal)
 
