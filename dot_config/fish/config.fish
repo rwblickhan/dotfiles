@@ -46,7 +46,7 @@ if command -sq bat
     alias cat bat
 end
 if command -sq eza
-    alias ls "eza --icons"
+    alias ls "eza --icons=auto"
 end
 if command -sq delta
     alias diff delta
