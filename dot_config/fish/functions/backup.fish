@@ -27,6 +27,7 @@ function backup --description "Sync notes and bookmarks, then back up to Backbla
     end
 
     set -l failed
+    set -l warned
 
     __backup_step sync_highlights sync_highlights -t ~/Documents/Obsidian\ Vaults/notes/
     or set -a failed sync_highlights
@@ -59,13 +60,19 @@ function backup --description "Sync notes and bookmarks, then back up to Backbla
         set -a excludes --exclude-file $exclude_file
     end
 
-    if __backup_step "restic backup" restic backup --verbose $excludes $paths
-        if set -q _flag_prune
-            __backup_step "restic forget --prune" restic forget --keep-daily 7 --keep-weekly 5 --keep-monthly 12 --keep-yearly 3 --prune
-            or set -a failed "restic forget"
-        end
-    else
-        set -a failed "restic backup"
+    __backup_step "restic backup" restic backup --verbose $excludes $paths
+    set -l backup_status $status
+    switch $backup_status
+        case 0
+        case 3
+            set -a warned "restic backup (some files could not be read)"
+        case '*'
+            set -a failed "restic backup"
+    end
+
+    if set -q _flag_prune; and contains -- $backup_status 0 3
+        __backup_step "restic forget --prune" restic forget --keep-daily 7 --keep-weekly 5 --keep-monthly 12 --keep-yearly 3 --prune
+        or set -a failed "restic forget"
     end
 
     if set -q _flag_check
@@ -73,6 +80,9 @@ function backup --description "Sync notes and bookmarks, then back up to Backbla
         or set -a failed "restic check"
     end
 
+    if set -q warned[1]
+        __backup_log yellow "warnings: "(string join ", " -- $warned)
+    end
     if set -q failed[1]
         __backup_log red "failed: "(string join ", " -- $failed)
         return 1
