@@ -18,8 +18,14 @@ function sync_mochi --description "Sync Mochi markdown exports to an Obsidian va
         return 1
     end
 
+    set -l default_export ~/Downloads/markdown-export
+    if not test -d $default_export
+        echo "sync_mochi: no export found at $default_export, skipping"
+        return 0
+    end
+
     set tmpfile (mktemp /tmp/sync_mochi.XXXXXX)
-    _sync_mochi_write_config $tmpfile
+    _sync_mochi_write_config $tmpfile $default_export
     eval $EDITOR (string escape $tmpfile)
 
     # Parse config -------------------------------------------------------
@@ -133,7 +139,8 @@ end
 # Write a fresh config to the given file path
 function _sync_mochi_write_config
     set config_file $argv[1]
-    set available (_sync_mochi_detect_decks ~/Downloads/markdown-export)
+    set export_root $argv[2]
+    set available (_sync_mochi_detect_decks $export_root)
 
     echo '# sync_mochi — save and close to run' > $config_file
     echo >> $config_file
@@ -148,7 +155,7 @@ function _sync_mochi_write_config
     end
 
     echo 'vault ~/Documents/Obsidian Vaults/mochi' >> $config_file
-    echo 'export ~/Downloads/markdown-export' >> $config_file
+    echo "export $export_root" >> $config_file
     echo >> $config_file
     echo '# Decks to sync — uncomment to enable:' >> $config_file
 

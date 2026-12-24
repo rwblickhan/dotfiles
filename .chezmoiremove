@@ -80,3 +80,4 @@ Brewfile
 .claude/AGENTS.md
 .config/fish/functions/r2b_endpoint.fish
 .local/bin/hxclip
+.config/fish/functions/b2b_repository.fish
