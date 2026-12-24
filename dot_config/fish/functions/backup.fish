@@ -23,7 +23,7 @@ function backup --description "Sync notes and bookmarks, then back up to Backbla
     set -lx B2_ACCOUNT_KEY $creds[2]
     set -lx RESTIC_REPOSITORY $creds[3]
     if test -n "$creds[4]"
-        set -lx RESTIC_PASSWORD $creds[4]
+        set -fx RESTIC_PASSWORD $creds[4]
     end
 
     set -l failed
