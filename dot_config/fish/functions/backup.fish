@@ -35,13 +35,10 @@ function backup --description "Sync notes and bookmarks, then back up to Backbla
     __backup_step sync_mochi sync_mochi
     or set -a failed sync_mochi
 
-    __backup_step "sync_bookmarks import" sync_bookmarks --links ~/links.json --cache ~/cache.db import
-    or set -a failed "sync_bookmarks import"
+    __backup_step sync_bookmarks sync_bookmarks --cache ~/cache.db
+    or set -a failed sync_bookmarks
 
-    __backup_step "sync_bookmarks raindrop" sync_bookmarks --links ~/links.json --cache ~/cache.db raindrop
-    or set -a failed "sync_bookmarks raindrop"
-
-    set -l paths ~/Calibre\ Library/ ~/Desktop/ ~/Developer/ ~/Documents/ ~/Downloads/ ~/Movies/Personal/ ~/Music/Personal/ ~/Pictures/Personal/ ~/Library/Group\ Containers/X5AZV975AG.com.soulmen.shared/Ulysses/
+    set -l paths ~/Calibre\ Library/ ~/Desktop/ ~/Developer/ ~/Documents/ ~/Downloads/ ~/Movies/Personal/ ~/Music/Personal/ ~/Pictures/Personal/ ~/Library/Group\ Containers/X5AZV975AG.com.soulmen.shared/Ulysses/ ~/cache.db
 
     set -l seagate "/Volumes/Seagate Portable Drive"
     if test -d $seagate
