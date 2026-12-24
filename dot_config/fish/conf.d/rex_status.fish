@@ -2,7 +2,7 @@ status is-interactive; or return
 test "$TERM_PROGRAM" = rex; or return
 
 set -g rex_status_threshold_ms 5000
-set -g rex_status_ignore vim nvim hx less man ssh mosh jjui lazygit fzf htop btop top claude pi
+set -g rex_status_ignore vim nvim hx less man ssh mosh jjui lazygit fzf htop btop top claude pi jj_watch
 
 function __rex_status_preexec --on-event fish_preexec
     set -l cmdline (string trim -- $argv[1] | string collect)
