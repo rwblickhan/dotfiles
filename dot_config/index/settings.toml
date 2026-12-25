@@ -54,6 +54,10 @@ title = "House Hunting Notes"
 url_template = "https://docs.google.com/document/d/1TmKgDiAWcVUfeoIc3YsxMB7oYSaqBmaSs_-exNHpzz8/edit?usp=sharing"
 
 [[links]]
+title = "Jellyfin"
+url_template = "http://localhost:8096/web"
+
+[[links]]
 title = "Park Terrace"
 url_template = "https://groups.google.com/g/park-terrace"
 
