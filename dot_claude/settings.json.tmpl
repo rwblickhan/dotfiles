@@ -1,4 +1,9 @@
 {
+{{- if eq .chezmoi.os "darwin" }}
+  "env": {
+    "DISABLE_AUTOUPDATER": "1"
+  },
+{{- end }}
   "hooks": {
 {{- if eq .chezmoi.username "vscode" }}
     "PostToolUse": [
