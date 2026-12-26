@@ -78,11 +78,6 @@ title = "Vancouver Trip Doc"
 url_template = "https://docs.google.com/document/d/1zn7G5uBKrC9Gxz7s0SheNiFffl_HYUXh3hTM9Sth4vA/edit?usp=sharing"
 
 [[search_engines]]
-title = "Anna's Archive"
-trigger = "anna"
-url_template = "https://annas-archive.gl/search?q=%s"
-
-[[search_engines]]
 title = "Dictionary"
 trigger = "dict"
 url_template = "dict://%s"
