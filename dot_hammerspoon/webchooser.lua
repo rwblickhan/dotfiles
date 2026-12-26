@@ -2,15 +2,27 @@
 -- rounded corners and a native-looking translucent panel.
 --
 -- Supported: new(callback, options), choices(table), query(string), placeholderText(string),
--- queryChangedCallback(fn), interceptCallback(fn), show(), hide(), cancel(),
--- isVisible(). An interceptCallback returning true for a selected choice keeps
--- the chooser open and skips the callback.
--- Choices use hs.chooser's shape: { text, subText, image, ... }. Without a
+-- queryChangedCallback(fn), interceptCallback(fn), completeCallback(fn), show(),
+-- hide(), cancel(), isVisible(). An interceptCallback returning true for a
+-- selected choice keeps the chooser open and skips the callback. The
+-- completeCallback is called with the selected choice when Tab is pressed.
+-- Choices use hs.chooser's shape: { text, subText, image, ... }, plus an
+-- optional `detail` shown at the end of the row. Without a
 -- queryChangedCallback, choices are filtered by the words in the query.
 --
 -- options.grid = true lays choices out as a grid of `text` cells (e.g. emoji),
 -- grouped under headers by each choice's `section`, with the selected choice's
 -- subText and `detail` shown in a footer. options.columns sets the column count.
+--
+-- options.shortcuts lists keys that, pressed with cmd, call the
+-- shortcutCallback(fn) with the key and the selected choice.
+--
+-- chip(string) shows a chip before the query, or hides it when nil. Pressing
+-- Delete with an empty query calls the chipRemovedCallback(fn).
+--
+-- options.hints lists key hints to show in a bar along the bottom, each
+-- { keys = { "⌘", "F" }, label = "…" }. A hint with folderOnly = true is hidden
+-- unless the selected choice has `folder` set.
 
 local M = {}
 M.__index = M
@@ -40,6 +52,8 @@ local html = [[
     --sep: rgba(0, 0, 0, 0.1);
     --sel: rgba(0, 0, 0, 0.07);
     --border: rgba(0, 0, 0, 0.12);
+    --chip-bg: rgba(0, 122, 255, 0.12);
+    --chip-fg: #007aff;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -49,6 +63,8 @@ local html = [[
       --sep: rgba(255, 255, 255, 0.1);
       --sel: rgba(255, 255, 255, 0.1);
       --border: rgba(255, 255, 255, 0.14);
+      --chip-bg: rgba(10, 132, 255, 0.24);
+      --chip-fg: #409cff;
     }
   }
   html, body {
@@ -71,12 +87,37 @@ local html = [[
     box-shadow: 0 0 0 0.5px var(--border), 0 12px 32px rgba(0, 0, 0, 0.3);
     overflow: hidden;
   }
-  #query {
+  #search {
     flex: none;
     height: INPUTpx;
     padding: 0 18px;
-    border: none;
     border-bottom: 1px solid var(--sep);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+  }
+  #chip {
+    flex: none;
+    max-width: 40%;
+    padding: 3px 8px;
+    border-radius: 6px;
+    box-sizing: border-box;
+    background: var(--chip-bg);
+    color: var(--chip-fg);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #chip[hidden] { display: none; }
+  #query {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
     outline: none;
     background: transparent;
     color: var(--fg);
@@ -95,7 +136,8 @@ local html = [[
   }
   .row.selected { background: var(--sel); }
   .row img { width: 32px; height: 32px; margin-right: 12px; flex: none; }
-  .text { min-width: 0; }
+  .text { flex: 1; min-width: 0; }
+  .detail { flex: none; margin-left: 12px; font-size: 12px; color: var(--sub); }
   .title, .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub { font-size: 12px; color: var(--sub); margin-top: 1px; }
   #list.grid {
@@ -136,19 +178,55 @@ local html = [[
   }
   #footer .title { flex: none; max-width: 60%; font-weight: 500; }
   #footer .sub { flex: 1; min-width: 0; margin: 0; }
+  #hints {
+    flex: none;
+    height: FOOTERpx;
+    padding: 0 14px;
+    border-top: 1px solid var(--sep);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    box-sizing: border-box;
+    font-size: 12px;
+    color: var(--sub);
+    white-space: nowrap;
+  }
+  .hint { display: flex; align-items: center; gap: 4px; }
+  .hint[hidden] { display: none; }
+  .hint kbd {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 5px;
+    box-sizing: border-box;
+    background: var(--sel);
+    font: inherit;
+    line-height: 22px;
+    text-align: center;
+  }
+  .hint span { margin-left: 3px; }
 </style>
 </head>
 <body>
 <div id="panel">
-  <input id="query" autocomplete="off" spellcheck="false">
+  <div id="search">
+    <div id="chip" hidden></div>
+    <input id="query" autocomplete="off" spellcheck="false">
+  </div>
   <div id="list"></div>
   <div id="footer"><span class="title"></span><span class="sub"></span></div>
+  <div id="hints"></div>
 </div>
 <script>
   const input = document.getElementById("query");
+  const chip = document.getElementById("chip");
   const list = document.getElementById("list");
   const footer = document.getElementById("footer");
   const grid = GRID;
+  const shortcuts = SHORTCUTS;
+  const hints = HINTS;
+  const hintBar = document.getElementById("hints");
   const icons = {};
   let count = 0;
   let selected = 0;
@@ -161,11 +239,35 @@ local html = [[
   if (grid) list.classList.add("grid");
   else footer.remove();
 
+  if (hints.length === 0) hintBar.remove();
+  hintBar.append(...hints.map(hint => {
+    const node = document.createElement("div");
+    node.className = "hint";
+    for (const key of hint.keys) {
+      const kbd = document.createElement("kbd");
+      kbd.textContent = key;
+      node.append(kbd);
+    }
+    const label = document.createElement("span");
+    label.textContent = hint.label;
+    node.append(label);
+    return node;
+  }));
+
+  function updateHints() {
+    const folder = count > 0 && shown[selected].folder;
+    hints.forEach((hint, i) => { hintBar.children[i].hidden = Boolean(hint.folderOnly && !folder); });
+  }
+
   function post(message) { webkit.messageHandlers.NAME.postMessage(message); }
 
   function select(index) {
-    if (count === 0) return;
+    if (count === 0) {
+      updateHints();
+      return;
+    }
     selected = Math.max(0, Math.min(count - 1, index));
+    updateHints();
     list.querySelectorAll(".selected").forEach(r => r.classList.remove("selected"));
     const item = items[selected];
     item.classList.add("selected");
@@ -252,6 +354,12 @@ local html = [[
         text.append(sub);
       }
       row.append(text);
+      if (choice.detail) {
+        const detail = document.createElement("div");
+        detail.className = "detail";
+        detail.textContent = choice.detail;
+        row.append(detail);
+      }
       addPointerHandlers(row, i);
       return row;
     });
@@ -272,7 +380,9 @@ local html = [[
     select(0);
   };
 
-  window.setQuery = function (query, placeholder) {
+  window.setQuery = function (query, placeholder, chipText) {
+    chip.textContent = chipText;
+    chip.hidden = !chipText;
     input.value = query;
     input.placeholder = placeholder;
     input.focus();
@@ -289,6 +399,11 @@ local html = [[
     else if (e.key === "PageDown") grid ? moveRow(page) : select(selected + VISIBLE);
     else if (e.key === "PageUp") grid ? moveRow(-page) : select(selected - VISIBLE);
     else if (e.key === "Enter") { if (count > 0) post({ type: "select", index: selected + 1 }); }
+    else if (e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && shortcuts.includes(e.key)) {
+      if (count > 0) post({ type: "shortcut", key: e.key, index: selected + 1 });
+    }
+    else if (e.key === "Backspace" && !e.repeat && input.value === "" && !chip.hidden) post({ type: "chipRemoved" });
+    else if (e.key === "Tab") { if (count > 0) post({ type: "complete", index: selected + 1 }); }
     else if (e.key === "Escape") post({ type: "cancel" });
     else return;
     e.preventDefault();
@@ -327,10 +442,12 @@ function M.new(callback, options)
   local self = setmetatable({
     callback = callback,
     grid = options.grid or false,
+    hasHints = options.hints ~= nil,
     allChoices = {},
     currentChoices = {},
     currentQuery = "",
     placeholder = "",
+    chipText = "",
     sentIcons = {},
     visible = false,
   }, M)
@@ -343,6 +460,8 @@ function M.new(callback, options)
     :gsub("ROW", tostring(rowHeight))
     :gsub("VISIBLE", tostring(visibleRows))
     :gsub("GRID", tostring(options.grid or false))
+    :gsub("SHORTCUTS", options.shortcuts and hs.json.encode(options.shortcuts) or "[]")
+    :gsub("HINTS", options.hints and hs.json.encode(options.hints) or "[]")
     :gsub("COLUMNS", tostring(options.columns or defaultColumns))
     :gsub("CELL", tostring(cellHeight))
     :gsub("FOOTER", tostring(footerHeight))
@@ -404,6 +523,14 @@ function M:handleMessage(message)
     self:hide()
     self:restoreFocus()
     if choice then self.callback(choice) end
+  elseif message.type == "complete" then
+    local choice = self.currentChoices[message.index]
+    if choice and self.completion then self.completion(choice) end
+  elseif message.type == "shortcut" then
+    local choice = self.currentChoices[message.index]
+    if choice and self.shortcut then self.shortcut(message.key, choice) end
+  elseif message.type == "chipRemoved" then
+    if self.chipRemoved then self.chipRemoved() end
   elseif message.type == "cancel" then
     self:cancel()
   end
@@ -433,6 +560,7 @@ function M:render(choices)
       subText = choice.subText,
       detail = choice.detail,
       section = choice.section,
+      folder = choice.folder,
       icon = icon and icon.id,
     }
   end
@@ -442,13 +570,23 @@ end
 function M:query(query)
   if query == nil then return self.currentQuery end
   self.currentQuery = query
-  self:eval("setQuery", query, self.placeholder)
+  self:eval("setQuery", query, self.placeholder, self.chipText)
   self:queryChanged()
   return self
 end
 
 function M:placeholderText(text)
   self.placeholder = text
+  return self
+end
+
+function M:chip(text)
+  self.chipText = text or ""
+  return self
+end
+
+function M:chipRemovedCallback(fn)
+  self.chipRemoved = fn
   return self
 end
 
@@ -462,6 +600,16 @@ function M:interceptCallback(fn)
   return self
 end
 
+function M:completeCallback(fn)
+  self.completion = fn
+  return self
+end
+
+function M:shortcutCallback(fn)
+  self.shortcut = fn
+  return self
+end
+
 function M:isVisible()
   return self.visible
 end
@@ -472,6 +620,7 @@ function M:show()
   local w = width + 2 * margin
   local h = inputHeight + 12 + rowHeight * visibleRows + 2 * margin
   if self.grid then h = h + footerHeight end
+  if self.hasHints then h = h + footerHeight end
   self.webview:frame({
     x = frame.x + (frame.w - w) / 2,
     y = frame.y + frame.h * 0.18 - margin,
@@ -486,7 +635,7 @@ function M:show()
   self.visible = true
   hs.focus()
   self.webview:show()
-  self:eval("setQuery", self.currentQuery, self.placeholder)
+  self:eval("setQuery", self.currentQuery, self.placeholder, self.chipText)
   return self
 end
 

@@ -6,6 +6,7 @@ local webchooser = require("webchooser")
 local quickSwitcher = require("quick_switcher")
 local emojiPicker = require("emoji_picker")
 local snippetPicker = require("snippet_picker")
+local fileFinder = require("file_finder")
 local quickTap = require("quick_tap")
 local textExpander = require("text_expander")
 local hxClipboard = require("hx_clipboard")
@@ -410,11 +411,10 @@ end
 
 -- Most hotkeys are bound to the right Command key alone, via the
 -- LeftRightHotkey Spoon, rather than the full hyper chord
--- (cmd+ctrl+alt+shift). The hyper chord is reserved for right-cmd+f and
--- right-cmd+=, which karabiner-elements still synthesizes into a real
--- Hyper+f / Hyper+= -- those two are consumed directly by third-party apps'
--- own global hotkey listeners (see the "other hotkeys to set up" comment
--- below), outside Hammerspoon's control.
+-- (cmd+ctrl+alt+shift). The hyper chord is reserved for right-cmd+=, which
+-- karabiner-elements still synthesizes into a real Hyper+= -- it is consumed
+-- directly by a third-party app's own global hotkey listener (see the "other
+-- hotkeys to set up" comment below), outside Hammerspoon's control.
 
 local rightCmd = { "rCmd" }
 local rightOpt = { "rAlt" }
@@ -508,6 +508,9 @@ hs.hotkey.bind({ "ctrl", "cmd" }, "space", emojiPicker.show)
 -- opt+space = snippet picker
 hs.hotkey.bind({ "alt" }, "space", snippetPicker.show)
 
+-- right-cmd+f = file finder
+spoon.LeftRightHotkey:bind(rightCmd, "f", fileFinder.show)
+
 -- right-cmd+space = quick tap: press a button or link in the focused window
 spoon.LeftRightHotkey:bind(rightCmd, "space", quickTap.show)
 
@@ -518,7 +521,6 @@ hs.hotkey.bind({ "ctrl", "alt" }, "c", hxClipboard.show)
 
 -- other hotkeys to set up
 -- right-cmd+= (karabiner-synthesized as Hyper+=) - QuickSoulver in Soulver 3
--- right-cmd+f (karabiner-synthesized as Hyper+f) - global search in Bloom
 -- command+shift+v - open quick menu in Pastebot
 -- ctrl+option+v - paste with last filter in Pastebot
 -- cmd+shift+2 - capture history in CleanShot X

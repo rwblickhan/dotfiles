@@ -42,9 +42,6 @@ defaults write app.soulver.appstore.mac KeyboardShortcuts_toggleQuickSoulver -st
 defaults write com.asiafu.Bloom BloomDefaultTerminal "file:///Applications/Rex.app/"
 defaults write com.asiafu.Bloom BloomDefaultTextEditor "file:///Applications/iA%20Writer.app/"
 
-# Global search hotkey (Hyper+f): carbonKeyCode 3 is "f", carbonModifiers 6912 is hyper (cmd+opt+ctrl+shift)
-defaults write com.asiafu.Bloom KeyboardShortcuts_com.asiafu.Bloom.openGlobalFinder -string '{"carbonModifiers":6912,"carbonKeyCode":3}'
-
 # Pastebot (com.tapbots.Pastebot3Mac)
 defaults write com.tapbots.Pastebot3Mac MaxNumberClipboardEntries -int 1000
 defaults write com.tapbots.Pastebot3Mac QuickPasteShowsSmartPastebins -bool true
