@@ -8,6 +8,7 @@ local emojiPicker = require("emoji_picker")
 local snippetPicker = require("snippet_picker")
 local fileFinder = require("file_finder")
 local quickTap = require("quick_tap")
+local quickCalculator = require("quick_calculator")
 local textExpander = require("text_expander")
 local hxClipboard = require("hx_clipboard")
 
@@ -411,10 +412,7 @@ end
 
 -- Most hotkeys are bound to the right Command key alone, via the
 -- LeftRightHotkey Spoon, rather than the full hyper chord
--- (cmd+ctrl+alt+shift). The hyper chord is reserved for right-cmd+=, which
--- karabiner-elements still synthesizes into a real Hyper+= -- it is consumed
--- directly by a third-party app's own global hotkey listener (see the "other
--- hotkeys to set up" comment below), outside Hammerspoon's control.
+-- (cmd+ctrl+alt+shift).
 
 local rightCmd = { "rCmd" }
 local rightOpt = { "rAlt" }
@@ -514,13 +512,16 @@ spoon.LeftRightHotkey:bind(rightCmd, "f", fileFinder.show)
 -- right-cmd+space = quick tap: press a button or link in the focused window
 spoon.LeftRightHotkey:bind(rightCmd, "space", quickTap.show)
 
+-- right-cmd+= = quick calculator
+spoon.LeftRightHotkey:bind(rightCmd, "=", quickCalculator.show)
+
 textExpander.start()
 
 -- ctrl+opt+c = edit clipboard in Helix
 hs.hotkey.bind({ "ctrl", "alt" }, "c", hxClipboard.show)
 
 -- other hotkeys to set up
--- right-cmd+= (karabiner-synthesized as Hyper+=) - QuickSoulver in Soulver 3
+-- hyper+= - QuickSoulver in Soulver
 -- command+shift+v - open quick menu in Pastebot
 -- ctrl+option+v - paste with last filter in Pastebot
 -- cmd+shift+2 - capture history in CleanShot X
