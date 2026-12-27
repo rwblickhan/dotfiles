@@ -10,6 +10,8 @@
 -- optional `detail` shown at the end of the row. Without a
 -- queryChangedCallback, choices are filtered by the words in the query.
 --
+-- The selected choice's `answer`, if it has one, is shown after the query.
+--
 -- options.grid = true lays choices out as a grid of `text` cells (e.g. emoji),
 -- grouped under headers by each choice's `section`, with the selected choice's
 -- subText and `detail` shown in a footer. options.columns sets the column count.
@@ -142,6 +144,16 @@ local html = [[
     font: 20px -apple-system, BlinkMacSystemFont, sans-serif;
   }
   #query::placeholder { color: var(--sub); }
+  #answer {
+    flex: none;
+    max-width: 60%;
+    font-size: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #answer[hidden] { display: none; }
   #list { flex: 1; overflow-y: auto; padding: 6px; }
   #list::-webkit-scrollbar { display: none; }
   .row {
@@ -232,6 +244,7 @@ local html = [[
   <div id="search">
     <div id="chip" hidden></div>
     <input id="query" autocomplete="off" spellcheck="false">
+    <div id="answer" hidden></div>
   </div>
   <div id="list"></div>
   <div id="footer"><span class="title"></span><span class="sub"></span></div>
@@ -240,6 +253,7 @@ local html = [[
 <script>
   const input = document.getElementById("query");
   const chip = document.getElementById("chip");
+  const answer = document.getElementById("answer");
   const list = document.getElementById("list");
   const footer = document.getElementById("footer");
   const grid = GRID;
@@ -280,13 +294,21 @@ local html = [[
 
   function post(message) { webkit.messageHandlers.NAME.postMessage(message); }
 
+  function updateAnswer() {
+    const text = count > 0 && shown[selected].answer;
+    answer.textContent = text || "";
+    answer.hidden = !text;
+  }
+
   function select(index) {
     if (count === 0) {
       updateHints();
+      updateAnswer();
       return;
     }
     selected = Math.max(0, Math.min(count - 1, index));
     updateHints();
+    updateAnswer();
     list.querySelectorAll(".selected").forEach(r => r.classList.remove("selected"));
     const item = items[selected];
     item.classList.add("selected");
@@ -609,6 +631,7 @@ function M:render(choices)
       text = choice.text,
       subText = choice.subText,
       detail = choice.detail,
+      answer = choice.answer,
       section = choice.section,
       folder = choice.folder,
       icon = icon and icon.id,

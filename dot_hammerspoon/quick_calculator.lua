@@ -83,7 +83,7 @@ local function refresh(query)
   end
   local choices = {}
   for i, result in ipairs(results) do
-    choices[i] = { text = result.text, subText = result.subText, id = i }
+    choices[i] = { text = result.text, subText = result.subText, answer = result.value and result.copy, id = i }
   end
   chooser:choices(choices)
 end
