@@ -23,6 +23,8 @@
 -- options.hints lists key hints to show in a bar along the bottom, each
 -- { keys = { "⌘", "F" }, label = "…" }. A hint with folderOnly = true is hidden
 -- unless the selected choice has `folder` set.
+--
+-- Dragging the bar at the top moves the panel until it's next shown.
 
 local M = {}
 M.__index = M
@@ -33,6 +35,7 @@ local inputHeight = 56
 local visibleRows = 9
 local margin = 24
 local cornerRadius = 14
+local handleHeight = 18
 local iconSize = 64
 local defaultColumns = 10
 local cellHeight = 60
@@ -86,6 +89,21 @@ local html = [[
     border-radius: RADIUSpx;
     box-shadow: 0 0 0 0.5px var(--border), 0 12px 32px rgba(0, 0, 0, 0.3);
     overflow: hidden;
+  }
+  #handle {
+    flex: none;
+    height: HANDLEpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+  }
+  #handle::after {
+    content: "";
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--sep);
   }
   #search {
     flex: none;
@@ -210,6 +228,7 @@ local html = [[
 </head>
 <body>
 <div id="panel">
+  <div id="handle"></div>
   <div id="search">
     <div id="chip" hidden></div>
     <input id="query" autocomplete="off" spellcheck="false">
@@ -408,6 +427,11 @@ local html = [[
     else return;
     e.preventDefault();
   });
+  document.getElementById("handle").addEventListener("mousedown", e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    post({ type: "drag" });
+  });
   document.addEventListener("mousedown", e => {
     if (!document.getElementById("panel").contains(e.target)) post({ type: "cancel" });
   });
@@ -456,6 +480,7 @@ function M.new(callback, options)
   local page = html
     :gsub("MARGIN", tostring(margin))
     :gsub("RADIUS", tostring(cornerRadius))
+    :gsub("HANDLE", tostring(handleHeight))
     :gsub("INPUT", tostring(inputHeight))
     :gsub("ROW", tostring(rowHeight))
     :gsub("VISIBLE", tostring(visibleRows))
@@ -513,6 +538,29 @@ function M:queryChanged()
   self:render(filtered)
 end
 
+function M:stopDrag()
+  if not self.dragTap then return end
+  self.dragTap:stop()
+  self.dragTap = nil
+end
+
+function M:drag()
+  self:stopDrag()
+  if not self.visible or not hs.mouse.getButtons().left then return end
+  local start = hs.mouse.absolutePosition()
+  local origin = self.webview:topLeft()
+  local types = hs.eventtap.event.types
+  self.dragTap = hs.eventtap.new({ types.leftMouseDragged, types.leftMouseUp }, function(event)
+    if event:getType() == types.leftMouseUp then
+      self:stopDrag()
+    else
+      local position = event:location()
+      self.webview:topLeft({ x = origin.x + position.x - start.x, y = origin.y + position.y - start.y })
+    end
+    return false
+  end):start()
+end
+
 function M:handleMessage(message)
   if message.type == "query" then
     self.currentQuery = message.query
@@ -531,6 +579,8 @@ function M:handleMessage(message)
     if choice and self.shortcut then self.shortcut(message.key, choice) end
   elseif message.type == "chipRemoved" then
     if self.chipRemoved then self.chipRemoved() end
+  elseif message.type == "drag" then
+    self:drag()
   elseif message.type == "cancel" then
     self:cancel()
   end
@@ -618,7 +668,7 @@ function M:show()
   local previousWindow = hs.window.focusedWindow()
   local frame = (previousWindow and previousWindow:screen() or hs.screen.mainScreen()):frame()
   local w = width + 2 * margin
-  local h = inputHeight + 12 + rowHeight * visibleRows + 2 * margin
+  local h = handleHeight + inputHeight + 12 + rowHeight * visibleRows + 2 * margin
   if self.grid then h = h + footerHeight end
   if self.hasHints then h = h + footerHeight end
   self.webview:frame({
@@ -642,6 +692,7 @@ end
 function M:hide()
   if not self.visible then return self end
   self.visible = false
+  self:stopDrag()
   self.webview:hide()
   return self
 end
