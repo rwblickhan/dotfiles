@@ -49,9 +49,10 @@ local function calculate(query)
   if not value then return message and { { text = message, subText = query } } or {} end
 
   local text = calculator.format(value)
+  local note = calculator.note(value)
   local out = { {
     text = variable and variable .. " = " .. text or text,
-    subText = variable and "Return saves this variable" or query,
+    subText = variable and "Return saves this variable" or note and query .. " · " .. note or query,
     copy = text,
     edit = calculator.editable(value),
     value = value,

@@ -4,10 +4,13 @@
 -- message (which is nil too if the text just isn't a calculation yet).
 --
 -- Values are quantities { n, units = { { u, e }, ... } }, percentages
--- { n, percent = true } or dates { date = timestamp, hasTime, zone }.
+-- { n, percent = true } or dates { date = timestamp, hasTime, zone }. A
+-- quantity of a known substance has its density entry as `substance`, or false
+-- if it mixes several.
 
 local units = require("calculator_units")
 local dates = require("calculator_dates")
+local densities = require("calculator_densities")
 
 local M = {}
 
@@ -77,7 +80,9 @@ local function offsetUnit(list)
   return #list == 1 and list[1].e == 1 and list[1].u.offset and list[1].u or nil
 end
 
-local function convert(v, list)
+local massSignature, volumeSignature = signature({ M = 1 }), signature({ L = 3 })
+
+local function convertUnits(v, list)
   if v.date then fail("Can’t convert a date to " .. unitsText(list)) end
   if isScalar(v) then return { n = v.n, units = list } end
   if sameUnits(v.units, list) then return { n = v.n, units = list } end
@@ -92,7 +97,27 @@ local function convert(v, list)
   if unitsSignature(v.units, -1) == target then
     return { n = 1 / (v.n * unitFactor(v.units)) / unitFactor(list), units = list }
   end
+  local source = unitsSignature(v.units)
+  if source == massSignature and target == volumeSignature or source == volumeSignature and target == massSignature then
+    if v.substance then
+      local density = source == massSignature and 1 / v.substance.factor or v.substance.factor
+      return { n = v.n * unitFactor(v.units) * density / unitFactor(list), units = list }
+    end
+    fail(string.format("Converting %s to %s needs one known ingredient", unitsText(v.units), unitsText(list)))
+  end
   fail(string.format("Can’t convert %s to %s", unitsText(v.units), unitsText(list)))
+end
+
+local function convert(v, list)
+  local out = convertUnits(v, list)
+  out.substance = v.substance
+  return out
+end
+
+local function mixSubstances(a, b)
+  if a.substance == nil then return b.substance end
+  if b.substance == nil or a.substance == b.substance then return a.substance end
+  return false
 end
 
 local function expandParts(list, sign)
@@ -129,9 +154,9 @@ end
 local function multiply(a, b, sign)
   if a.date or b.date then fail("Can’t multiply dates") end
   local n = sign < 0 and a.n / b.n or a.n * b.n
-  if isScalar(b) then return { n = n, units = a.units, percent = a.percent and b.percent } end
+  if isScalar(b) then return { n = n, units = a.units, percent = a.percent and b.percent, substance = a.substance } end
   local merged = expandParts(a.units, 1)
-  if isScalar(a) and sign > 0 then return { n = n, units = b.units } end
+  if isScalar(a) and sign > 0 then return { n = n, units = b.units, substance = b.substance } end
   for _, part in ipairs(expandParts(b.units, sign)) do
     local match
     for _, existing in ipairs(merged) do
@@ -227,16 +252,16 @@ local function add(a, b, sign)
     if sign < 0 then fail("Can’t subtract a date") end
     return shiftDate(b, a, 1)
   end
-  if b.percent and not a.percent then return { n = a.n * (1 + sign * b.n), units = a.units } end
+  if b.percent and not a.percent then return { n = a.n * (1 + sign * b.n), units = a.units, substance = a.substance } end
   if a.percent and b.percent then return { n = a.n + sign * b.n, units = {}, percent = true } end
-  if isScalar(a) then return { n = a.n + sign * b.n, units = b.units } end
-  return { n = a.n + sign * convert(b, a.units).n, units = a.units }
+  if isScalar(a) then return { n = a.n + sign * b.n, units = b.units, substance = b.substance } end
+  return { n = a.n + sign * convert(b, a.units).n, units = a.units, substance = mixSubstances(a, b) }
 end
 
 local function percentOf(kind, percent, base)
   if base.date then fail("Can’t take a percentage of a date") end
   if kind == "of" then return multiply(base, scalar(percent.n), 1) end
-  return { n = base.n * (kind == "off" and 1 - percent.n or 1 + percent.n), units = base.units }
+  return { n = base.n * (kind == "off" and 1 - percent.n or 1 + percent.n), units = base.units, substance = base.substance }
 end
 
 local function percentRatio(kind, a, b)
@@ -300,7 +325,7 @@ end
 local function keepUnits(fn)
   return function(v)
     if v.date then fail("That function needs a number") end
-    return { n = fn(v.n), units = v.units, percent = v.percent }
+    return { n = fn(v.n), units = v.units, percent = v.percent, substance = v.substance }
   end
 end
 
@@ -538,6 +563,17 @@ local function tokenize(text)
   end
   return tokens
 end
+
+local infix = {
+  plus = { "+", 10 }, minus = { "-", 10 }, less = { "-", 10 }, times = { "*", 20 }, x = { "*", 20 },
+  over = { "/", 20 }, per = { "/", 20 }, mod = { "mod", 20 }, modulo = { "mod", 20 },
+  of = { "of", 22 }, on = { "on", 22 }, off = { "off", 22 }, xor = { "xor", 5 },
+  ["in"] = { "convert", 1 }, to = { "convert", 1 }, into = { "convert", 1 }, as = { "convert", 1 },
+  ["until"] = { "until", 2 }, till = { "until", 2 }, since = { "since", 2 }, between = { "between", 2 },
+  from = { "after", 3 }, after = { "after", 3 }, before = { "before", 3 },
+  ["+"] = { "+", 10 }, ["-"] = { "-", 10 }, ["*"] = { "*", 20 }, ["/"] = { "/", 20 }, ["^"] = { "^", 30 },
+  ["&"] = { "&", 6 }, ["|"] = { "|", 4 }, ["<<"] = { "<<", 7 }, [">>"] = { ">>", 7 },
+}
 
 -- Parser: precedence climbing, evaluating as it goes.
 
@@ -779,6 +815,31 @@ function Parser:dateAtom()
   end
 end
 
+function Parser:substance(v)
+  local source = unitsSignature(v.units)
+  if source ~= massSignature and source ~= volumeSignature then return v end
+  local start = self.i
+  self:accept("of")
+  while densities.modifiers[self:word() or ""] and not self:lookup(densities.lookup) do self.i = self.i + 1 end
+  local word = self:word()
+  if not word or self.context.variables and self.context.variables[word] then
+    self.i = start
+    return v
+  end
+  local found, count = self:lookup(densities.lookup)
+  self.i = self.i + (count or 1)
+  local following = self:lookup(densities.lookup)
+  if following and (found or not infix[word] and word ~= "and") then
+    fail(string.format("Unknown ingredient “%s %s”", found and found.name or word, self:word()))
+  end
+  if found then
+    v.substance = found
+  else
+    self.i = start
+  end
+  return v
+end
+
 function Parser:withUnits(n, money)
   local token = self:peek()
   if token and token.t == "word" and (not token.spaced or token.s == "k") then
@@ -800,7 +861,7 @@ function Parser:withUnits(n, money)
     if not ends then return scalar(n) end
   end
   local list = self:unitExpression(true)
-  if list then return { n = n, units = list } end
+  if list then return self:substance({ n = n, units = list }) end
   return scalar(n)
 end
 
@@ -940,7 +1001,7 @@ function Parser:atom()
       local v = self:expression(25)
       if v.date then fail("Can’t negate a date") end
       if token.s == "+" then return v end
-      return { n = -v.n, units = v.units, percent = v.percent }
+      return { n = -v.n, units = v.units, percent = v.percent, substance = v.substance }
     end
     fail()
   end
@@ -971,6 +1032,24 @@ function Parser:atom()
   end
   local date = self:dateAtom()
   if date then return date end
+  local density = word == "density"
+  if density then
+    self.i = self.i + 1
+    self:accept("of")
+  end
+  local substance, count = self:lookup(densities.lookup)
+  if substance and density then
+    self.i = self.i + count
+    return { n = substance.factor / 1000, units = { { u = units.byId.g, e = 1 }, { u = units.byId.mL, e = -1 } } }
+  elseif substance and self:peek(count) and self:peek(count).t == "num" then
+    self.i = self.i + count
+    local v = self:numberAtom()
+    if not v.date and v.substance == nil then
+      local kind = unitsSignature(v.units)
+      if kind == massSignature or kind == volumeSignature then v.substance = substance end
+    end
+    return v
+  end
   if word == "timespan" then
     self.i = self.i + 1
     return { n = 1, units = { { u = units.byId.day, e = 1 } }, bare = true, timespan = true }
@@ -978,7 +1057,7 @@ function Parser:atom()
   if word == "a" or word == "an" then
     self.i = self.i + 1
     local list = self:unitExpression(true)
-    if list then return { n = 1, units = list } end
+    if list then return self:substance({ n = 1, units = list }) end
     if constants[self:word() or ""] or multipliers[self:word() or ""] then return self:expression(25) end
     fail(nil, self.i - 1)
   end
@@ -993,21 +1072,10 @@ function Parser:atom()
       local v = self:currencyAtom(list[1].u)
       if v then return v end
     end
-    return { n = 1, units = list, bare = true }
+    return self:substance({ n = 1, units = list, bare = true })
   end
   fail(nil, self.i)
 end
-
-local infix = {
-  plus = { "+", 10 }, minus = { "-", 10 }, less = { "-", 10 }, times = { "*", 20 }, x = { "*", 20 },
-  over = { "/", 20 }, per = { "/", 20 }, mod = { "mod", 20 }, modulo = { "mod", 20 },
-  of = { "of", 22 }, on = { "on", 22 }, off = { "off", 22 }, xor = { "xor", 5 },
-  ["in"] = { "convert", 1 }, to = { "convert", 1 }, into = { "convert", 1 }, as = { "convert", 1 },
-  ["until"] = { "until", 2 }, till = { "until", 2 }, since = { "since", 2 }, between = { "between", 2 },
-  from = { "after", 3 }, after = { "after", 3 }, before = { "before", 3 },
-  ["+"] = { "+", 10 }, ["-"] = { "-", 10 }, ["*"] = { "*", 20 }, ["/"] = { "/", 20 }, ["^"] = { "^", 30 },
-  ["&"] = { "&", 6 }, ["|"] = { "|", 4 }, ["<<"] = { "<<", 7 }, [">>"] = { ">>", 7 },
-}
 
 function Parser:infixOperator(left)
   local token = self:peek()
@@ -1028,6 +1096,7 @@ function Parser:infixOperator(left)
   if (word == "a" or word == "an") and self:word(1) and not left.date and #left.units > 0 then
     if units.lookup(self:peek(1).s) then return "/", 20, 1 end
   end
+  if (word == "is" or word == "are") and left.bare then return "convert", 1, 1 end
   if word == "for" and not left.date then
     for _, part in ipairs(left.units) do
       if part.e < 0 and part.u.dims.T then return "*", 20, 1 end
@@ -1107,7 +1176,7 @@ function Parser:formatTarget(left)
     local step = self:expression(3)
     if left.date or step.date then fail() end
     if not isScalar(step) then left = convert(left, step.units) end
-    return { n = round(left.n / step.n) * step.n, units = left.units }
+    return { n = round(left.n / step.n) * step.n, units = left.units, substance = left.substance }
   end
   if token.t == "num" and token.integer then
     local following = self:word(1)
@@ -1118,7 +1187,7 @@ function Parser:formatTarget(left)
       if left.date then fail("Can’t round a date") end
       self.i = self.i + places
       local scale = 10 ^ math.min(token.n, 15)
-      return { n = round(left.n * scale) / scale, units = left.units, percent = left.percent, places = math.tointeger(math.min(token.n, 15)) }
+      return { n = round(left.n * scale) / scale, units = left.units, percent = left.percent, substance = left.substance, places = math.tointeger(math.min(token.n, 15)) }
     end
   end
   if bases[word] then
@@ -1152,7 +1221,9 @@ function Parser:conversion(left)
   if left.bare and self:peek() then
     local token = self:peek()
     if token.t == "num" or token.t == "currency" and self:peek(1) or self:word() == "a" or self:word() == "an" then
-      return convert(self:expression(3), left.units)
+      local v = self:expression(3)
+      if not v.date and v.substance == nil then v.substance = left.substance end
+      return convert(v, left.units)
     end
   end
   self:accept("a", "an", "the")
@@ -1183,6 +1254,8 @@ function Parser:conversion(left)
     end
     fail()
   end
+  local target = self:substance({ n = 1, units = list })
+  if not left.date and left.substance == nil then left = withFormat(left, { substance = target.substance }) end
   local converted = convert(left, list)
   if #list == 1 and list[1].e == 1 then
     local split = { list[1].u }
@@ -1464,6 +1537,7 @@ local function normalize(text)
   if preposition == "until" or preposition == "till" or preposition == "since" or preposition == "between" then
     text = "timespan " .. rest
   end
+  text = text:gsub("([Aa]ll)%-(purpose)", "%1 %2"):gsub("([Ss]elf)%-(r[ia]i?sing)", "%1 %2"):gsub("half%-and%-half", "half and half")
   text = text:gsub("%% tip on ", "%% of ")
   text = text:gsub(" are there in ", " in "):gsub(" are in ", " in "):gsub(" is in ", " in ")
   return text
@@ -1660,7 +1734,12 @@ function M.editable(v)
   if v.date then return (dates.iso(v.date, v.hasTime, v.zone):gsub("[+-]%d%d:%d%d$", "")) end
   if v.percent then return preciseNumber(v.n * 100) .. "%" end
   if #v.units == 0 then return preciseNumber(v.n) end
-  return preciseNumber(v.n) .. " " .. unitsText(v.units)
+  return preciseNumber(v.n) .. " " .. unitsText(v.units) .. (v.substance and " " .. v.substance.name or "")
+end
+
+-- The assumed density of the value's substance, if it has one.
+function M.note(v)
+  return v.substance and v.substance.note
 end
 
 local relatedUnits = {
@@ -1738,6 +1817,13 @@ function M.alternatives(v)
     insert(formatSplit(converted, durationUnits), "Duration")
   end
   if unitId(v) == "ft" and v.n % 1 ~= 0 then insert(formatSplit(v, { units.byId.ft, units.byId["in"] }), "Feet and inches") end
+  if v.substance then
+    local isMass = unitsSignature(v.units) == massSignature
+    for _, id in ipairs(isMass and { "cup", "tbsp", "tsp", "mL" } or { "g", "oz", "lb" }) do
+      local converted = convert(v, { { u = units.byId[id], e = 1 } })
+      if math.abs(converted.n) >= 0.01 then insert(M.format(converted), isMass and "Volume" or "Weight") end
+    end
+  end
   local count = 0
   local smallest = isDuration(v) and 0.1 or 0.01
   for _, unit in ipairs(related[unitsSignature(v.units)] or {}) do
@@ -1762,7 +1848,7 @@ function M.serialize(v)
   if v.n ~= v.n or math.abs(v.n) == math.huge then return nil end
   local list = {}
   for i, part in ipairs(v.units) do list[i] = { id = part.u.id, e = part.e } end
-  return { n = v.n, percent = v.percent or false, units = list }
+  return { n = v.n, percent = v.percent or false, units = list, substance = v.substance and v.substance.name }
 end
 
 function M.deserialize(data)
@@ -1775,7 +1861,7 @@ function M.deserialize(data)
     if not unit then return nil end
     list[i] = { u = unit, e = part.e }
   end
-  return { n = data.n + 0.0, percent = data.percent or nil, units = list }
+  return { n = data.n + 0.0, percent = data.percent or nil, units = list, substance = data.substance and densities.lookup(data.substance) }
 end
 
 return M
