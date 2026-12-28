@@ -7,7 +7,8 @@
 .config/fish/completions/sync_kobo.fish
 .config/fish/completions/restic.fish
 .config/fish/functions/backup.fish
-.config/fish/functions/download-yt-audio.fish
+.config/fish/functions/download_yt_audio.fish
+.config/fish/functions/overcast_upload.fish
 .config/fish/functions/transcribe.fish
 .config/fish/functions/goodlinks_sync_ereader.fish
 .config/fish/functions/goodlinks_read_week.fish

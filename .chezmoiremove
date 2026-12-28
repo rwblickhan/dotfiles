@@ -82,3 +82,4 @@ Brewfile
 .local/bin/hxclip
 .config/fish/functions/b2b_repository.fish
 links.json
+.config/fish/functions/download-yt-audio.fish
