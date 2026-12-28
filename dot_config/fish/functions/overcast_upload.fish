@@ -16,12 +16,13 @@ function overcast_upload --description "Upload audio files to Overcast (requires
         end
     end
 
-    set -l item "op://Private/v65p6hyw773uox4dd7cqkexr64"
-    set -l email (op read "$item/username" 2>/dev/null)
-    set -l password (op read "$item/password" 2>/dev/null)
+    set -l email $OVERCAST_EMAIL
+    set -l password $OVERCAST_PASSWORD
     if test -z "$email" -o -z "$password"
-        echo "Failed to load Overcast credentials from 1Password" >&2
-        return 1
+        set -l credentials (overcast_credentials)
+        or return 1
+        set email $credentials[1]
+        set password $credentials[2]
     end
 
     set -l cookies (mktemp)

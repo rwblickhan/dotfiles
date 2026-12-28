@@ -9,6 +9,9 @@ function download_yt_audio --description "Download audio with yt-dlp, optionally
     return
   end
 
+  set -l credentials (overcast_credentials)
+  or return 1
+
   set -l paths (mktemp)
   yt-dlp $args --embed-metadata --embed-thumbnail --embed-chapters \
     --print-to-file after_move:filepath $paths $argv
@@ -22,6 +25,8 @@ function download_yt_audio --description "Download audio with yt-dlp, optionally
     return 1
   end
 
+  set -lx OVERCAST_EMAIL $credentials[1]
+  set -lx OVERCAST_PASSWORD $credentials[2]
   overcast_upload $files
   or return
   return $result
