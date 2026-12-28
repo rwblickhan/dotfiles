@@ -55,12 +55,13 @@ function overcast_upload --description "Upload audio files to Overcast (requires
 
     set -l result 0
     for file in $argv
-        set -l key $key_prefix(path basename -- $file)
+        set -l name (path basename -- $file | string replace -ra '[,"\x00-\x1f\x7f-\x9f]' '' | string replace -r '^[. ]+' '')
+        set -l key $key_prefix$name
         set -l mime audio/mpeg
         if contains -- (path extension -- $file | string lower) .m4a .m4b .mp4
             set mime audio/mp4
         end
-        set -l quoted (string replace -a '\\' '\\\\' -- $file | string replace -a '"' '\\"')
+        set -l quoted (string replace -a '\\' '\\\\' -- $file $name | string replace -a '"' '\\"')
 
         echo "Uploading $file"
         curl -fL --progress-bar -o /dev/null \
@@ -70,8 +71,9 @@ function overcast_upload --description "Upload audio files to Overcast (requires
             --form-string acl=authenticated-read \
             --form-string policy=$policy \
             --form-string signature=$signature \
+            --form-string success_action_status=201 \
             --form-string Content-Type=$mime \
-            -F "file=@\"$quoted\"" \
+            -F "file=@\"$quoted[1]\";filename=\"$quoted[2]\"" \
             https://uploads-overcast.s3.amazonaws.com/
         and curl -fsSL -o /dev/null \
             --form-string key=$key \
