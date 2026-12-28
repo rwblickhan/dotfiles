@@ -3,7 +3,9 @@
 .config/fish/conf.d/vite-plus.fish
 .config/fish/completions/vp.fish
 .config/fish/completions/vpr.fish
+.config/fish/completions/download_yt_audio.fish
 .config/fish/completions/sync_bookmarks.fish
+.config/fish/completions/sync_highlights.fish
 .config/fish/completions/sync_kobo.fish
 .config/fish/completions/restic.fish
 .config/fish/functions/backup.fish

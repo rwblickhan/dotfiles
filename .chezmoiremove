@@ -36,7 +36,6 @@ Library/Application Support/Alfred/Alfred.alfredpreferences/workflows/user.workf
 Library/Application Support/Alfred/Alfred.alfredpreferences/snippets
 Library/Application Support/Alfred/Alfred.alfredpreferences/preferences/features/snippets
 .config/fish/functions/fish_in_macos_terminal_or_ssh.fish
-.config/fish/completions/sync_highlights.fish
 .config/tinystart
 .hammerspoon/emoji_picker.html
 .config/tinycast
@@ -83,3 +82,6 @@ Brewfile
 .config/fish/functions/b2b_repository.fish
 links.json
 .config/fish/functions/download-yt-audio.fish
+bin/sync_highlights
+man/man1/sync_highlights.1
+.cache/fish/generated_completions/sync_highlights.fish
