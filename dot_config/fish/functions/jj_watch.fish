@@ -2,6 +2,20 @@ function jj_watch --description "Auto-refreshing jj log that never snapshots the
     argparse --ignore-unknown 'n/interval=' 'r/revisions=+' -- $argv
     or return
 
+    if test (count $argv) -eq 0; and test -n "$OSC7577_TOKEN"
+        set -l resume fish -c 'jj_watch $argv[2..]' jj_watch
+        set -q _flag_interval; and set -a resume --interval $_flag_interval
+        for revision in $_flag_revisions
+            set -a resume --revisions $revision
+        end
+        if status is-interactive
+            command $resume
+            return
+        end
+        report_program_resume $resume
+    end
+    set -lu OSC7577_TOKEN
+
     set -l revisions 'present(@) | (stacks() & ancestors(unpublished(), 2)) | trunk() | bookmarks()'
     set -q _flag_revisions; and set revisions $_flag_revisions
 
