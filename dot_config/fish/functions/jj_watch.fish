@@ -21,26 +21,14 @@ function jj_watch --description "Auto-refreshing jj log that never snapshots the
 
     set -l interval 0.5
     set -q _flag_interval; and set interval $_flag_interval
-    set -l ticks (math "max(1, round($interval * 10))")
+    set -l ticks (math "min(250, max(1, round($interval * 10)))")
     or return
 
     set -l summary
-    set -l show_preview false
-    set -l preview
-    set -l preview_key
-    set -l read_key '
-        saved=$(stty -g) || exit
-        trap "stty $saved" EXIT
-        trap "exit 130" INT TERM
-        ticks=$1
-        while [ "$ticks" -gt 0 ]; do
-            wait=$((ticks > 100 ? 100 : ticks))
-            stty -icanon -echo min 0 time "$wait" || exit
-            key=$(dd bs=1 count=1 2>/dev/null) || exit
-            [ -n "$key" ] && printf %s "$key" && exit
-            ticks=$((ticks - wait))
-        done
-    '
+
+    set -l tty_state (stty -g </dev/tty)
+    or return
+    stty -icanon -echo intr undef min 0 time $ticks </dev/tty
 
     clear
     while true
@@ -50,45 +38,31 @@ function jj_watch --description "Auto-refreshing jj log that never snapshots the
         set -l cols $size[2]
         test -n "$cols"; or set cols $COLUMNS
 
-        set -l lines
-        set -l footer
-        if $show_preview
-            set -l key $cols (jj log --ignore-working-copy --no-graph -r@ -T commit_id 2>&1)
-            if test "$key" != "$preview_key"
-                set preview (COLUMNS=$cols jj show --ignore-working-copy --color=always @ 2>&1)
-                set preview_key $key
-            end
-            set lines $preview
-            set footer '[p] back to log'
-        else
-            set lines (jj log --ignore-working-copy --color=always $summary -r$revisions $argv 2>&1)
-            set footer '[s]ummary  [p]review'
-        end
+        set -l lines (jj log --ignore-working-copy --color=always $summary -r$revisions $argv 2>&1)
         set -l max (math $rows - 1)
         test (count $lines) -gt $max; and set lines $lines[1..$max]
 
         printf '\e[?2026h\e[?7l\e[H'
         printf '\e[K%s\n' $lines
-        printf '\e[J\e[%d;1H\e[2m%s\e[0m\e[?7h\e[?2026l' $rows $footer
+        printf '\e[J\e[%d;1H\e[2m[s]ummary  [p]review\e[0m\e[?7h\e[?2026l' $rows
 
-        set -l key (sh -c $read_key sh $ticks </dev/tty)
+        set -l key (dd bs=1 count=1 </dev/tty 2>/dev/null)
         or break
 
         switch "$key"
+            case \cc
+                break
             case s
-                if $show_preview
-                    continue
-                else if set -q summary[1]
+                if set -q summary[1]
                     set summary
                 else
                     set summary --summary
                 end
             case p
-                if $show_preview
-                    set show_preview false
-                else
-                    set show_preview true
-                end
+                COLUMNS=$cols jj show --ignore-working-copy --color=always @ 2>&1 |
+                    LESS= less -R '-P[q] back to log' --lesskey-content='p quit;^C quit'
         end
     end
+
+    stty $tty_state </dev/tty
 end
