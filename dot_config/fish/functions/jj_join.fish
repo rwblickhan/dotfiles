@@ -37,13 +37,16 @@ function jj_join --description "Remove this jj workspace and close its tab"
     cd $default_root
     jj workspace remove $name; or return 1
 
+    set -l session
     set -l window
-    if test "$TERM_PROGRAM" = rex; and set -q REX_BLOCK REX_SESSION
-        set window (rex block inspect $REX_BLOCK --json 2>/dev/null | jq -er '.block.window_id')
+    if test "$TERM_PROGRAM" = rex; and set -q REX_BLOCK
+        set -l block (rex block inspect $REX_BLOCK --json 2>/dev/null | string collect)
+        set session (printf '%s' $block | jq -er '.session_id')
+        set window (printf '%s' $block | jq -er '.block.window_id')
     end
 
-    if test -n "$window"; and test (rex window ls -s $REX_SESSION -q | count) -gt 1
-        rex window close -s $REX_SESSION $window
+    if test -n "$session" -a -n "$window"; and test (rex window ls -s $session -q | count) -gt 1
+        rex window close -s $session $window
     else
         collapse_layout
         rex_rename_tab (path basename $default_root)
