@@ -82,6 +82,9 @@ function __jj_watch_describe
     set -l editor (jj config get ui.editor)
     or return
 
+    set -l template (jj config get templates.draft_commit_description | string collect)
+    or return
+
     set -l change (jj log --ignore-working-copy --no-graph --color=never -r @ -T change_id)
     or return
 
@@ -89,11 +92,13 @@ function __jj_watch_describe
     or return
     set -l file $dir/description.jjdescription
 
-    jj log --ignore-working-copy --no-graph --color=never -r $change -T 'description ++ "\nJJ: Change ID: " ++ change_id.short() ++ "\n" ++ indent("JJ:     ", diff.summary()) ++ "JJ: Lines starting with \"JJ:\" will be removed.\n"' >$file
+    jj log --ignore-working-copy --no-graph --color=never -r $change -T $template >$file
     and cp $file $file.orig
     and eval $editor (string escape -- $file) </dev/tty
     and if not cmp -s $file $file.orig
-        string match -rv '^JJ:' <$file | jj describe --ignore-working-copy --quiet --stdin -r $change
+        set -l description (sed -e '/^JJ: ignore-rest/,$d' -e '/^JJ:/d' $file | string collect)
+        set description (string trim --chars=\n -- "$description" | string collect)
+        printf %s "$description" | jj describe --ignore-working-copy --quiet --stdin -r $change
         test $pipestatus[2] -eq 0
     end
     set -l result $status
