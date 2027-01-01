@@ -34,8 +34,11 @@ function jj_join --description "Remove this jj workspace and close its tab"
         return 1
     end
 
+    set -l workspace_root (jj workspace root --name $name)
+
     cd $default_root
     jj workspace remove $name; or return 1
+    pi_move_sessions $workspace_root $default_root
 
     set -l session
     set -l window
