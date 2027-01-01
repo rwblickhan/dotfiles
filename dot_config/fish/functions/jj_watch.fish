@@ -28,7 +28,8 @@ function jj_watch --description "Auto-refreshing jj log that never snapshots the
 
     set -l tty_state (stty -g </dev/tty)
     or return
-    stty -icanon -echo intr undef min 0 time $ticks </dev/tty
+    set -l watch_tty -icanon -echo intr undef min 0 time $ticks
+    stty $watch_tty </dev/tty
 
     clear
     while true
@@ -44,7 +45,7 @@ function jj_watch --description "Auto-refreshing jj log that never snapshots the
 
         printf '\e[?2026h\e[?7l\e[H'
         printf '\e[K%s\n' $lines
-        printf '\e[J\e[%d;1H\e[2m[s]ummary  [p]review\e[0m\e[?7h\e[?2026l' $rows
+        printf '\e[J\e[%d;1H\e[2m[s]ummary  [p]review  [d]escribe\e[0m\e[?7h\e[?2026l' $rows
 
         set -l key (dd bs=1 count=1 </dev/tty 2>/dev/null)
         or break
@@ -61,8 +62,46 @@ function jj_watch --description "Auto-refreshing jj log that never snapshots the
             case p
                 COLUMNS=$cols jj show --ignore-working-copy --color=always @ 2>&1 |
                     LESS= less -R '-P[q] back to log' --lesskey-content='p quit;^C quit'
+            case d
+                stty $tty_state </dev/tty
+                clear
+                if not __jj_watch_describe
+                    echo 'Press any key to return to log'
+                    stty -icanon -echo intr undef min 1 time 0 </dev/tty
+                    dd bs=1 count=1 </dev/tty &>/dev/null
+                end
+                stty $watch_tty </dev/tty
+                clear
         end
     end
 
     stty $tty_state </dev/tty
+end
+
+function __jj_watch_describe
+    set -l editor (jj config get ui.editor)
+    or return
+
+    set -l change (jj log --ignore-working-copy --no-graph --color=never -r @ -T change_id)
+    or return
+
+    set -l dir (mktemp -d)
+    or return
+    set -l file $dir/description.jjdescription
+
+    jj log --ignore-working-copy --no-graph --color=never -r $change -T 'description ++ "\nJJ: Change ID: " ++ change_id.short() ++ "\n" ++ indent("JJ:     ", diff.summary()) ++ "JJ: Lines starting with \"JJ:\" will be removed.\n"' >$file
+    and cp $file $file.orig
+    and eval $editor (string escape -- $file) </dev/tty
+    and if not cmp -s $file $file.orig
+        string match -rv '^JJ:' <$file | jj describe --ignore-working-copy --quiet --stdin -r $change
+        test $pipestatus[2] -eq 0
+    end
+    set -l result $status
+
+    if test $result -eq 0
+        rm -r $dir
+    else
+        echo "jj_watch: description not saved; draft kept in $file" >&2
+    end
+    return $result
 end
