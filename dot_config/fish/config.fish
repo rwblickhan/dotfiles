@@ -32,7 +32,7 @@ set -gx FZF_CTRL_T_COMMAND 'fd --type f --hidden --follow --exclude .git . $dir'
 set -gx FZF_CTRL_T_OPTS "--preview 'bat --style=numbers --color=always --line-range :500 {}'"
 
 set -gx EDITOR hx
-set -gx LEDGER_FILE ~/Developer/finance/2026.journal
+set -gx LEDGER_FILE ~/Developer/finance/2027.journal
 
 if set -q GH_TOKEN; and not set -q GITHUB_TOKEN
     set -gx GITHUB_TOKEN $GH_TOKEN
