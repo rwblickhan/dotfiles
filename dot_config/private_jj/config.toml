@@ -47,6 +47,7 @@ draft_commit_description = '''
 'unpublished()' = '~published()'
 'branch_heads()' = 'heads(mine() & unpublished()) ~ descendants(published() & ~::trunk())'
 'branch_roots()' = 'roots(unpublished() & ::branch_heads())'
+'other_workspaces()' = '::(working_copies() ~ @)'
 'closest_bookmark(to)' = 'heads(::to & bookmarks())'
 'closest_unpublished(to)' = 'heads(::to & unpublished() & ~description(exact:"") & (~empty() | merges()))'
 'unpublished_ancestors(x)' = '::x & unpublished()'
@@ -199,7 +200,8 @@ fi
 """,
   "stack",
 ]
-# Fetch remote changes, rebase fully-unpublished branches, and keep unpublished changes on top of rewritten bookmarks
+# Fetch remote changes, rebase fully-unpublished branches, and keep unpublished changes on top of rewritten bookmarks,
+# leaving alone any branch checked out in another workspace
 pull = [
   "util",
   "exec",
@@ -209,7 +211,7 @@ pull = [
   """
 set -e
 # Unpublished changes sitting directly on a pushed remote bookmark, so they can follow it if the remote rewrites it
-roots=$(jj log -r 'roots(unpublished()) & (remote_bookmarks(remote=origin) ~ ::trunk())+ ~ merges()' --no-graph --no-pager -T 'change_id ++ " " ++ parents.map(|p| p.remote_bookmarks().filter(|b| b.remote() == "origin").map(|b| b.name()).join(" ")).join(" ") ++ " " ++ parents.map(|p| p.commit_id()).join(" ") ++ "\n"' | awk '{print $1, $2, $NF}')
+roots=$(jj log -r 'roots(unpublished()) & (remote_bookmarks(remote=origin) ~ ::trunk())+ ~ merges() ~ other_workspaces()' --no-graph --no-pager -T 'change_id ++ " " ++ parents.map(|p| p.remote_bookmarks().filter(|b| b.remote() == "origin").map(|b| b.name()).join(" ")).join(" ") ++ " " ++ parents.map(|p| p.commit_id()).join(" ") ++ "\n"' | awk '{print $1, $2, $NF}')
 followers=$(while read -r id name old; do
   [ -n "$id" ] || continue
   tip=$(jj log -r "bookmarks(exact:\\"$name\\") & $id::" --no-graph --no-pager -T 'change_id ++ " "' | awk 'NF == 1 {print $1}')
@@ -224,10 +226,13 @@ while read -r id name old tip; do
     if [ -n "$tip" ]; then
       jj bookmark set "$name" -r "$tip" --allow-backwards
     fi
-    jj abandon "(::$old & unpublished()) ~ ::(visible_heads() ~ $old)"
+    jj abandon "(::$old & unpublished()) ~ ::(visible_heads() ~ $old) ~ other_workspaces()"
   fi
 done <<< "$followers"
-jj rebase -s 'branch_roots()' -o 'trunk()'
+if [ -n "$(jj log -r 'roots(trunk()..@) & branch_roots() & other_workspaces()' --no-graph --no-pager -T 'commit_id')" ]; then
+  echo "Current stack is shared with another workspace; not rebasing it." >&2
+fi
+jj rebase -s 'branch_roots() ~ other_workspaces()' -o 'trunk()'
 jj new main
 """,
 ]
