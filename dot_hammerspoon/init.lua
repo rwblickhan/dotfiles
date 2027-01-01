@@ -11,8 +11,11 @@ local quickTap = require("quick_tap")
 local quickCalculator = require("quick_calculator")
 local textExpander = require("text_expander")
 local hxClipboard = require("hx_clipboard")
+local onePassword = require("one_password")
 
 hs.alert.show("Config reloaded", hs.screen.mainScreen())
+
+onePassword.start()
 
 local hotkeyLogger = hs.logger.new("hotkeys", "debug")
 
